@@ -1,0 +1,23 @@
+from fastapi import APIRouter, FastAPI
+from app.config import settings
+
+app = FastAPI(title=settings.service_name)
+router = APIRouter(prefix=settings.api_prefix)
+
+
+@app.get("/healthz")
+@router.get("/healthz")
+async def healthz():
+    return {"status": "ok", "service": settings.service_name}
+
+
+@router.get("")
+async def root():
+    return {
+        "service": settings.service_name,
+        "prefix": settings.api_prefix,
+        "schema": settings.db_schema,
+    }
+
+
+app.include_router(router)
