@@ -46,6 +46,56 @@ services:
       SERVICE_NAME: live-update-service
       API_PREFIX: /api/live
 
+  postgres:
+    image: postgres:16-alpine
+    container_name: gamenight-postgres
+    environment:
+      POSTGRES_USER: elias
+      POSTGRES_PASSWORD: jahlmar
+      POSTGRES_DB: gamenight
+    ports:
+      - "5432:5432"
+    volumes:
+      - gamenight-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U elias -d gamenight"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: gamenight-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ablin
+      RABBITMQ_DEFAULT_PASS: janqvist
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    container_name: gamenight-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: bakugan
+      KEYCLOAK_FRONTEND_URL: https://keycloak.group-10-m7011e-ltu.se/
+    ports:
+      - "9090:8080"
+    volumes:
+      - ./infra/keycloak/gamenight-realm.json:/opt/keycloak/data/import/gamenight-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+
   nginx:
     image: nginx:alpine
     container_name: gamenight-gateway
@@ -59,3 +109,6 @@ services:
       - nomination-service
       - voting-service
       - live-update-service
+
+volumes:
+  gamenight-postgres-data:

@@ -22,3 +22,7 @@ docker-compose.override.yml
 
 .DS_Store
 Thumbs.db
+
+#Goose agent hints
+
+.goosehints
