@@ -22,9 +22,23 @@ services:
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     volumes:
       - ./backend/nomination-service/app:/app/app
+      - ./backend/nomination-service/alembic:/app/alembic
     environment:
       SERVICE_NAME: nomination-service
       API_PREFIX: /api/nominations
+      DATABASE_URL: postgresql+asyncpg://elias:jahlmar@postgres:5432/gamenight
+      DB_SCHEMA: nominations
+      RABBITMQ_URL: amqp://ablin:janqvist@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: gamenight.events
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: gamenight
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "8001:8000"
 
   voting-service:
     build: ./backend/voting-service
