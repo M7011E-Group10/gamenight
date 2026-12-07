@@ -1,5 +1,6 @@
 from fastapi import APIRouter, FastAPI
 from app.config import settings
+from app.routers import nights
 
 app = FastAPI(title=settings.service_name)
 router = APIRouter(prefix=settings.api_prefix)
@@ -20,4 +21,5 @@ async def root():
     }
 
 
+app.include_router(nights.router, prefix=settings.api_prefix)
 app.include_router(router)

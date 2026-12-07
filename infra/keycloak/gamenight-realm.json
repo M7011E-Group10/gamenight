@@ -1,6 +1,7 @@
 {
   "realm": "gamenight",
   "enabled": true,
+  "verifyEmail": false,
   "registrationAllowed": false,
   "resetPasswordAllowed": true,
   "sslRequired": "external",
