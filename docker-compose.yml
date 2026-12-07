@@ -11,10 +11,14 @@ services:
     container_name: gamenight-nights
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     volumes:
-      - ./backend/game-night-service/app:/app/app
+      - ./backend/game-night-service:/app
     environment:
       SERVICE_NAME: game-night-service
       API_PREFIX: /api/nights
+      DATABASE_URL: postgresql+asyncpg://elias:jahlmar@postgres:5432/gamenight
+      DB_SCHEMA: nights
+      KEYCLOAK_URL: http://keycloak:8080
+      RABBITMQ_URL: amqp://ablin:janqvist@rabbitmq:5672/
 
   nomination-service:
     build: ./backend/nomination-service
