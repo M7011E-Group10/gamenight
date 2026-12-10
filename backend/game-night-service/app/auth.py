@@ -55,7 +55,11 @@ async def get_current_user(authorization: str | None = Header(default=None)) -> 
         logger.exception("could not verify token (Keycloak unreachable?)")
         raise HTTPException(status_code=503, detail="Could not verify token right now")
 
-    expected_iss = settings.keycloak_url.rstrip("/") + f"/realms/{settings.keycloak_realm}"
+    # Prefer an explicit issuer override (host-side URL) when provided; the
+    # JWKS fetch above still uses the internal KEYCLOAK_URL for signing keys.
+    expected_iss = settings.keycloak_issuer or (
+        settings.keycloak_url.rstrip("/") + f"/realms/{settings.keycloak_realm}"
+    )
     if payload.get("iss") != expected_iss:
         raise HTTPException(
             status_code=401,

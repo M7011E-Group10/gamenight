@@ -16,8 +16,27 @@ _cached_keys: dict[str, PyJWK] = {}
 _cache_expires_at = 0.0
 _CACHE_SECONDS = 300
 
+
 def _realm_url() -> str:
     return f"{settings.keycloak_url.rstrip('/')}/realms/{settings.keycloak_realm}"
+
+
+def _parse_signing_keys(key_data_list: list[Any]) -> dict[str, PyJWK]:
+    # Keycloak publishes both signing (use=sig) and encryption (use=enc,
+    # e.g. RSA-OAEP) keys on the certs endpoint; PyJWT can only construct
+    # the signing ones, so skip everything else instead of failing the fetch.
+    keys: dict[str, PyJWK] = {}
+    for item in key_data_list:
+        if not isinstance(item, dict) or not isinstance(item.get("kid"), str):
+            continue
+        if item.get("use", "sig") != "sig":
+            continue
+        try:
+            keys[item["kid"]] = PyJWK.from_dict(item)
+        except jwt.PyJWKError:
+            continue
+    return keys
+
 
 async def _get_signing_key(token: str) -> PyJWK:
     global _cache_expires_at, _cached_keys
@@ -41,12 +60,8 @@ async def _get_signing_key(token: str) -> PyJWK:
                 key_data_list = jwks.get("keys", [])
                 if not isinstance(key_data_list, list):
                     raise ValueError("JWKS keys must be a list")
-                keys = {
-                    item["kid"]: PyJWK.from_dict(item)
-                    for item in key_data_list
-                    if isinstance(item, dict) and isinstance(item.get("kid"), str)
-                }
-            except (httpx.HTTPError, ValueError, jwt.PyJWKError) as exc:
+                keys = _parse_signing_keys(key_data_list)
+            except (httpx.HTTPError, ValueError) as exc:
                 raise HTTPException(
                     status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                     detail="Identity provider is unavailable",
@@ -59,6 +74,7 @@ async def _get_signing_key(token: str) -> PyJWK:
     if signing_key is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid access token")
     return signing_key
+
 
 async def require_user(
     credentials: HTTPAuthorizationCredentials = Depends(_bearer_scheme),
@@ -85,12 +101,14 @@ async def require_user(
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
+
 def _realm_roles(claims: dict[str, Any]) -> set[str]:
     realm_access = claims.get("realm_access")
     roles = realm_access.get("roles") if isinstance(realm_access, dict) else None
     if not isinstance(roles, list):
         return set()
     return {role for role in roles if isinstance(role, str)}
+
 
 async def require_member(
     claims: dict[str, Any] = Depends(require_user),
