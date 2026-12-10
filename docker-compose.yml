@@ -5,6 +5,21 @@ services:
     volumes:
       - ./frontend:/app
       - /app/node_modules
+    environment:
+      VITE_API_BASE_URL: ""
+      VITE_NIGHT_ID: ${GAMENIGHT_ACTIVE_NIGHT_ID:-week-50}
+      VITE_KEYCLOAK_URL: ${GAMENIGHT_KEYCLOAK_PUBLIC_URL:-http://localhost:9090}
+      VITE_KEYCLOAK_REALM: gamenight
+      VITE_KEYCLOAK_CLIENT_ID: gamenight-api
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      nomination-service:
+        condition: service_started
+      voting-service:
+        condition: service_started
+      live-update-service:
+        condition: service_started
 
   game-night-service:
     build: ./backend/game-night-service
@@ -35,6 +50,7 @@ services:
       RABBITMQ_URL: amqp://ablin:janqvist@rabbitmq:5672/
       RABBITMQ_EXCHANGE: gamenight.events
       KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_ISSUER: ${GAMENIGHT_KEYCLOAK_ISSUER:-http://localhost:9090/realms/gamenight}
       KEYCLOAK_REALM: gamenight
     depends_on:
       postgres:
@@ -50,9 +66,25 @@ services:
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     volumes:
       - ./backend/voting-service/app:/app/app
+      - ./backend/voting-service/alembic:/app/alembic
     environment:
       SERVICE_NAME: voting-service
       API_PREFIX: /api/votes
+      DATABASE_URL: postgresql+asyncpg://elias:jahlmar@postgres:5432/gamenight
+      DB_SCHEMA: votes
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_ISSUER: ${GAMENIGHT_KEYCLOAK_ISSUER:-http://localhost:9090/realms/gamenight}
+      KEYCLOAK_REALM: gamenight
+      RABBITMQ_URL: amqp://ablin:janqvist@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: gamenight.events
+      NOMINATION_SERVICE_URL: http://nomination-service:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      nomination-service:
+        condition: service_started
 
   live-update-service:
     build: ./backend/live-update-service
@@ -63,6 +95,16 @@ services:
     environment:
       SERVICE_NAME: live-update-service
       API_PREFIX: /api/live
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_ISSUER: ${GAMENIGHT_KEYCLOAK_ISSUER:-http://localhost:9090/realms/gamenight}
+      KEYCLOAK_REALM: gamenight
+      RABBITMQ_URL: amqp://ablin:janqvist@rabbitmq:5672/
+      RABBITMQ_EXCHANGE: gamenight.events
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
 
   postgres:
     image: postgres:16-alpine
@@ -103,7 +145,6 @@ services:
     environment:
       KEYCLOAK_ADMIN: admin
       KEYCLOAK_ADMIN_PASSWORD: bakugan
-      KEYCLOAK_FRONTEND_URL: https://keycloak.group-10-m7011e-ltu.se/
     ports:
       - "9090:8080"
     volumes:
