@@ -1,4 +1,5 @@
 """Settings defaults and realm-role parsing."""
+
 from app.config import Settings
 
 

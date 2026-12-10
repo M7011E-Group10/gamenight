@@ -41,9 +41,7 @@ def test_defaults(monkeypatch):
 def test_env_overrides(monkeypatch):
     monkeypatch.setenv("SERVICE_NAME", "custom-service")
     monkeypatch.setenv("DB_SCHEMA", "nominations_test")
-    monkeypatch.setenv(
-        "DATABASE_URL", "postgresql+asyncpg://u:p@localhost:5432/otherdb"
-    )
+    monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@localhost:5432/otherdb")
     monkeypatch.setenv("MAX_NOMINATIONS_PER_USER", "5")
     monkeypatch.setenv("RUN_MIGRATIONS", "false")
     monkeypatch.setenv("KEYCLOAK_ISSUER", "http://localhost:9090/realms/gamenight")

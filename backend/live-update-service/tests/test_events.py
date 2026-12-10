@@ -4,6 +4,7 @@ The hub is pure asyncio — real queues, real history deque, zero stubs. The
 consumer is exercised with fake incoming messages (real LiveEvent validation)
 and a monkeypatched aio_pika.connect_robust (the only broker-bound boundary).
 """
+
 import asyncio
 import json
 from contextlib import asynccontextmanager

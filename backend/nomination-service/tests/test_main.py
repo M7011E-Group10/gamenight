@@ -5,6 +5,7 @@ no broker). The engine boundary is stubbed so the healthz database check is
 deterministic; nomination routes are hit without/with garbage credentials to
 prove the auth dependency is wired in.
 """
+
 import httpx
 
 import app.main as main

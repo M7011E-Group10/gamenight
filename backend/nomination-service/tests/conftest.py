@@ -8,13 +8,19 @@ exactly what keeps the unit layer free of Docker/network dependencies.
 RUN_MIGRATIONS is pinned false so that even an accidental lifespan execution
 never shells out to Alembic against a database that may not exist here.
 """
+
+import json
 import os
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
 
 os.environ.setdefault("SERVICE_NAME", "nomination-service")
 os.environ.setdefault("API_PREFIX", "/api/nominations")
-os.environ.setdefault(
-    "DATABASE_URL", "postgresql+asyncpg://test:test@localhost:5432/gamenight"
-)
+os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://test:test@localhost:5432/gamenight")
 os.environ.setdefault("DB_SCHEMA", "nominations")
 os.environ.setdefault("RUN_MIGRATIONS", "false")
 os.environ.setdefault("KEYCLOAK_URL", "http://keycloak:8080")
@@ -37,13 +43,6 @@ os.environ.setdefault("RABBITMQ_EXCHANGE", "gamenight.events")
 # undecodable body. state["requests"] records every (path, query) received so
 # tests can assert the genuine query-parameter flow (cc/l/term/appids).
 # ---------------------------------------------------------------------------
-import json
-import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from types import SimpleNamespace
-from urllib.parse import parse_qs, urlsplit
-
-import pytest
 
 
 def _make_steam_handler(state):
@@ -58,9 +57,7 @@ def _make_steam_handler(state):
                 return
             status_code, payload = canned
             body = (
-                payload
-                if isinstance(payload, (bytes, bytearray))
-                else json.dumps(payload).encode()
+                payload if isinstance(payload, (bytes, bytearray)) else json.dumps(payload).encode()
             )
             self.send_response(status_code)
             self.send_header("Content-Type", "application/json")

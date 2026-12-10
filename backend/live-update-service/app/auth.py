@@ -50,9 +50,7 @@ async def _get_signing_key(token: str) -> PyJWK:
         if _cache_expires_at <= time.monotonic() or key_id not in _cached_keys:
             try:
                 async with httpx.AsyncClient(timeout=5.0) as client:
-                    response = await client.get(
-                        f"{_realm_url()}/protocol/openid-connect/certs"
-                    )
+                    response = await client.get(f"{_realm_url()}/protocol/openid-connect/certs")
                     response.raise_for_status()
                     jwks = response.json()
                 if not isinstance(jwks, dict):

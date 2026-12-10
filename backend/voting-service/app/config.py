@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings
 
+
 class Settings(BaseSettings):
     service_name: str = "voting-service"
     api_prefix: str = "/api/votes"
@@ -21,5 +22,6 @@ class Settings(BaseSettings):
     @property
     def allowed_roles(self) -> frozenset[str]:
         return frozenset(role.strip() for role in self.required_roles.split(",") if role.strip())
+
 
 settings = Settings()

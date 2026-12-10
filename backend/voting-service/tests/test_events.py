@@ -4,6 +4,7 @@ The message-building logic (LiveEvent envelope, routing key, delivery mode,
 message id) runs for real; only the broker connection is stubbed. Wire-level
 delivery is proven in tests/integration against a real broker.
 """
+
 import json
 import uuid
 
@@ -175,6 +176,7 @@ async def test_connect_backoff_capped_at_max_delay(monkeypatch):
     exc, sleeps = tail
     assert calls == 5
     assert sleeps == [0.5, 0.75, 0.75, 0.75]
+
 
 # --- NominationConsumer -------------------------------------------------------
 #
@@ -389,7 +391,15 @@ async def test_unrelated_event_is_acked_without_db_work():
         {"event_type": "game.nominated", "data": {"id": str(NOMINATION_ID), "night_id": 42}},
         {"event_type": "not a valid type", "night_id": "n1", "data": {"id": str(NOMINATION_ID)}},
     ],
-    ids=["undecodable", "missing-id", "bad-uuid", "missing-night", "empty-night", "non-string-night", "bad-event-type"],
+    ids=[
+        "undecodable",
+        "missing-id",
+        "bad-uuid",
+        "missing-night",
+        "empty-night",
+        "non-string-night",
+        "bad-event-type",
+    ],
 )
 async def test_malformed_event_is_rejected_without_requeue(body):
     factory, log = _session_factory()

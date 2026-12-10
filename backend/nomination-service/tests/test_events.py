@@ -4,6 +4,7 @@ The message-building logic (LiveEvent envelope, routing key, delivery mode,
 message id) runs for real; only the broker connection is stubbed. Wire-level
 delivery is proven in tests/integration against a real broker.
 """
+
 import json
 import uuid
 

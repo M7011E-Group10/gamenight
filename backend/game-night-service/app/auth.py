@@ -3,6 +3,7 @@
 Validates Bearer tokens against the gamenight realm's JSON Web Key Set.
 PyJWT fetches and caches the signing keys; per-token key lookup is in-memory.
 """
+
 import logging
 
 import jwt

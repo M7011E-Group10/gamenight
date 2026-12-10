@@ -1,4 +1,5 @@
 """LiveEvent schema validation (real Pydantic)."""
+
 import pytest
 from pydantic import ValidationError
 

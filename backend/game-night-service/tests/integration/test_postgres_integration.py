@@ -3,6 +3,7 @@
 Real database, real migration, real rows — see conftest.py for what stays
 stubbed and how to point the layer at a different Postgres.
 """
+
 import uuid
 from datetime import datetime, timezone
 

@@ -16,8 +16,10 @@ _cached_keys: dict[str, PyJWK] = {}
 _cache_expires_at = 0.0
 _CACHE_SECONDS = 300
 
+
 def _realm_url() -> str:
     return f"{settings.keycloak_url.rstrip('/')}/realms/{settings.keycloak_realm}"
+
 
 def _parse_signing_keys(key_data_list: list[Any]) -> dict[str, PyJWK]:
     keys: dict[str, PyJWK] = {}
@@ -32,6 +34,7 @@ def _parse_signing_keys(key_data_list: list[Any]) -> dict[str, PyJWK]:
             continue
     return keys
 
+
 async def _get_signing_key(token: str) -> PyJWK:
     global _cache_expires_at, _cached_keys
 
@@ -44,9 +47,7 @@ async def _get_signing_key(token: str) -> PyJWK:
         if _cache_expires_at <= time.monotonic() or key_id not in _cached_keys:
             try:
                 async with httpx.AsyncClient(timeout=5.0) as client:
-                    response = await client.get(
-                        f"{_realm_url()}/protocol/openid-connect/certs"
-                    )
+                    response = await client.get(f"{_realm_url()}/protocol/openid-connect/certs")
                     response.raise_for_status()
                     jwks = response.json()
                 if not isinstance(jwks, dict):
@@ -68,6 +69,7 @@ async def _get_signing_key(token: str) -> PyJWK:
     if signing_key is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid access token")
     return signing_key
+
 
 async def require_user(
     credentials: HTTPAuthorizationCredentials = Depends(_bearer_scheme),
@@ -94,12 +96,14 @@ async def require_user(
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
 
+
 def _realm_roles(claims: dict[str, Any]) -> set[str]:
     realm_access = claims.get("realm_access")
     roles = realm_access.get("roles") if isinstance(realm_access, dict) else None
     if not isinstance(roles, list):
         return set()
     return {role for role in roles if isinstance(role, str)}
+
 
 async def require_member(
     claims: dict[str, Any] = Depends(require_user),

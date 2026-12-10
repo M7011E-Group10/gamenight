@@ -4,6 +4,7 @@ Revision ID: 0001
 Revises:
 Create Date: 2026-12-06
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -39,9 +40,7 @@ def upgrade() -> None:
         schema=SCHEMA,
     )
     op.create_index("ix_nominations_night_id", "nominations", ["night_id"], schema=SCHEMA)
-    op.create_index(
-        "ix_nominations_nominated_by", "nominations", ["nominated_by"], schema=SCHEMA
-    )
+    op.create_index("ix_nominations_nominated_by", "nominations", ["nominated_by"], schema=SCHEMA)
 
 
 def downgrade() -> None:

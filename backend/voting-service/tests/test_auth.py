@@ -7,6 +7,7 @@ both signing (use=sig) and encryption (use=enc) keys, exactly as Keycloak
 publishes them — so the fetch path runs over a real socket instead of a
 stubbed client.
 """
+
 import asyncio
 import base64
 import json
@@ -34,7 +35,13 @@ def _b64url_int(value: int) -> str:
 
 def _rsa_jwk(pub, kid, use="sig"):
     numbers = pub.public_numbers()
-    return {"kty": "RSA", "use": use, "kid": kid, "n": _b64url_int(numbers.n), "e": _b64url_int(numbers.e)}
+    return {
+        "kty": "RSA",
+        "use": use,
+        "kid": kid,
+        "n": _b64url_int(numbers.n),
+        "e": _b64url_int(numbers.e),
+    }
 
 
 def _make_handler(jwks):
@@ -70,7 +77,9 @@ def keypair():
 def jwks_server(keypair):
     """Real local JWKS endpoint with a sig key (test-sig) and an enc key (test-enc)."""
     _, pub = keypair
-    handler, state = _make_handler({"keys": [_rsa_jwk(pub, "test-sig"), _rsa_jwk(pub, "test-enc", use="enc")]})
+    handler, state = _make_handler(
+        {"keys": [_rsa_jwk(pub, "test-sig"), _rsa_jwk(pub, "test-enc", use="enc")]}
+    )
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -161,9 +170,7 @@ async def test_bad_signature_rejected(keypair, jwks_server, monkeypatch):
     other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     monkeypatch.setattr(auth.settings, "keycloak_url", jwks_server.url)
     with pytest.raises(HTTPException) as ei:
-        await auth.require_user(
-            credentials=_creds(_make_token(other, _issuer_of(jwks_server.url)))
-        )
+        await auth.require_user(credentials=_creds(_make_token(other, _issuer_of(jwks_server.url))))
     assert ei.value.status_code == 401
 
 
@@ -210,9 +217,7 @@ async def test_audience_override_honored(keypair, jwks_server, monkeypatch):
     assert payload["aud"] == "gamenight-api"
 
     with pytest.raises(HTTPException) as ei:
-        await auth.require_user(
-            credentials=_creds(_make_token(priv, iss, aud="some-other-api"))
-        )
+        await auth.require_user(credentials=_creds(_make_token(priv, iss, aud="some-other-api")))
     assert ei.value.status_code == 401
 
 

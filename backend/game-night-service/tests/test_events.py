@@ -1,4 +1,5 @@
 """Unit tests for RabbitMQ publishing (broker replaced by stubs)."""
+
 import json
 import uuid
 
@@ -27,9 +28,7 @@ async def test_publish_success_envelope_shape(monkeypatch):
     night_id = uuid.uuid4()
     stub = StubExchange()
     monkeypatch.setattr(events, "_exchange", stub)
-    ok = await events.publish_live_event(
-        "game.night.created", night_id, {"title": "Friday night"}
-    )
+    ok = await events.publish_live_event("game.night.created", night_id, {"title": "Friday night"})
     assert ok is True
     message, routing_key = stub.published[0]
     body = json.loads(message.body)

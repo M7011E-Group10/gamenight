@@ -6,6 +6,7 @@ Uses the real app from app.main WITHOUT running the real lifespan side effects
 database check is deterministic; vote routes are hit without/with garbage
 credentials to prove the auth dependency is wired in.
 """
+
 import httpx
 import pytest
 
@@ -118,7 +119,11 @@ async def test_vote_routes_require_auth():
 
 
 def test_expected_routes_registered():
-    routes = {(route.path, method) for route in main.app.routes for method in getattr(route, "methods", ())}
+    routes = {
+        (route.path, method)
+        for route in main.app.routes
+        for method in getattr(route, "methods", ())
+    }
     assert ("/healthz", "GET") in routes
     assert ("/api/votes/healthz", "GET") in routes
     assert ("/api/votes", "GET") in routes

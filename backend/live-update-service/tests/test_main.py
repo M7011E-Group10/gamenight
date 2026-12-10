@@ -4,6 +4,7 @@ healthz() runs directly against real EventHub state (no broker needed); route
 registration is verified on the module app without starting the RabbitMQ
 consumer — that happens in the integration layer.
 """
+
 from types import SimpleNamespace
 
 import pytest
@@ -15,9 +16,7 @@ from app.events import EventHub
 
 def _fake_request(consumer):
     return SimpleNamespace(
-        app=SimpleNamespace(
-            state=SimpleNamespace(event_hub=EventHub(), rabbit_consumer=consumer)
-        )
+        app=SimpleNamespace(state=SimpleNamespace(event_hub=EventHub(), rabbit_consumer=consumer))
     )
 
 

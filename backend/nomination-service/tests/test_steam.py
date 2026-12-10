@@ -5,6 +5,7 @@ Steam server from conftest — so response interpretation (filtering, type
 checks, failure mapping) is exercised exactly as in production, without any
 dependence on the live Steam API.
 """
+
 import pytest
 
 from app import steam
@@ -49,12 +50,12 @@ async def test_search_filters_non_apps_and_malformed_items(steam_server):
         200,
         _search_items(
             {"type": "app", "id": 570, "name": "Counter-Strike 2", "tiny_image": "ok.jpg"},
-            {"type": "dlc", "id": 111, "name": "Some DLC"},          # not an app
-            {"type": "app", "id": "not-an-int", "name": "Bad id"},    # id must be int
-            {"type": "app", "id": 222},                               # missing name
-            {"type": "app", "id": 333, "name": 444},                  # name not str
-            "just-a-string",                                          # item not a dict
-            {"type": "app", "id": 777, "name": "No image key"},       # tiny_image absent
+            {"type": "dlc", "id": 111, "name": "Some DLC"},  # not an app
+            {"type": "app", "id": "not-an-int", "name": "Bad id"},  # id must be int
+            {"type": "app", "id": 222},  # missing name
+            {"type": "app", "id": 333, "name": 444},  # name not str
+            "just-a-string",  # item not a dict
+            {"type": "app", "id": 777, "name": "No image key"},  # tiny_image absent
             {"type": "app", "id": 888, "name": "Bad image", "tiny_image": 9},
         ),
     )
@@ -95,9 +96,7 @@ async def test_get_game_known_game(steam_server):
         },
     )
     game = await steam.get_game(271590)
-    assert game == GameOut(
-        steam_app_id=271590, name="Elden Ring", image_url="img/header_elden.jpg"
-    )
+    assert game == GameOut(steam_app_id=271590, name="Elden Ring", image_url="img/header_elden.jpg")
     path, query = steam_server.state["requests"][0]
     assert path == "/api/appdetails"
     assert query == {"cc": ["SE"], "l": ["english"], "appids": ["271590"]}

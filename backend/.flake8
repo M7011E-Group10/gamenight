@@ -1,0 +1,8 @@
+# Shared linter config for every backend service (read automatically by
+# flake8 when run from backend/, both in CI and locally).
+[flake8]
+# Same limit as black (pyproject.toml) and the course guide.
+max-line-length = 100
+# E203 / W503 conflict with black's formatting style; black wins.
+extend-ignore = E203, W503
+exclude = .venv, .venv*, __pycache__, .pytest_cache

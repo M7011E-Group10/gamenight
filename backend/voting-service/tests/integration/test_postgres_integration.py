@@ -4,6 +4,7 @@ Real database, real migration, real rows — see conftest.py for what stays
 stubbed (auth identity, seeded available_games, publisher recording) and how to
 point the layer at a different Postgres.
 """
+
 import asyncio
 import uuid
 
@@ -162,7 +163,13 @@ async def test_concurrent_casts_by_one_user_leave_one_vote(votes_client):
 
 async def test_tally_reflects_votes_from_many_users(votes_client):
     client = votes_client.client
-    for voter, game in [("u1", GAME_B), ("u2", GAME_B), ("u3", GAME_A), ("u4", GAME_B), ("u5", GAME_C)]:
+    for voter, game in [
+        ("u1", GAME_B),
+        ("u2", GAME_B),
+        ("u3", GAME_A),
+        ("u4", GAME_B),
+        ("u5", GAME_C),
+    ]:
         votes_client.identity["claims"] = claims(sub=voter)
         assert (await _cast(client, game)).status_code == 200
     # u3 changes their mind: A -> C.
@@ -191,7 +198,11 @@ async def test_tally_ties_break_on_nomination_id(votes_client):
         assert (await _cast(client, game)).status_code == 200
 
     r = await client.get("/api/votes", params={"night_id": "n1"})
-    assert [c["nomination_id"] for c in r.json()["candidates"]] == [str(GAME_A), str(GAME_B), str(GAME_C)]
+    assert [c["nomination_id"] for c in r.json()["candidates"]] == [
+        str(GAME_A),
+        str(GAME_B),
+        str(GAME_C),
+    ]
 
 
 async def test_get_my_vote_is_per_user(votes_client):

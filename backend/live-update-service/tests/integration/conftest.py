@@ -13,6 +13,7 @@ Environment overrides:
   INTEGRATION_RABBITMQ_URL  default amqp://ablin:janqvist@localhost:5672/
                             (matches gamenight-rabbitmq' published port in docker-compose.yml)
 """
+
 import asyncio
 import json
 import os
@@ -20,6 +21,18 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+
+
+def _skip_or_fail(reason: str):
+    """Skip when infrastructure is missing locally, but FAIL in CI.
+
+    CI sets REQUIRE_INTEGRATION=1 so a broken Postgres/RabbitMQ service
+    container turns the build red instead of silently skipping every test.
+    """
+    if os.environ.get("REQUIRE_INTEGRATION") == "1":
+        pytest.fail(reason, pytrace=False)
+    pytest.skip(reason)
+
 
 _DEFAULT_URL = "amqp://ablin:janqvist@localhost:5672/"
 
@@ -40,7 +53,7 @@ def rabbitmq_available():
     try:
         import aio_pika
     except ImportError as exc:
-        pytest.skip(f"aio-pika not installed in this environment ({exc}).")
+        _skip_or_fail(f"aio-pika not installed in this environment ({exc}).")
 
     async def probe():
         conn = await asyncio.wait_for(aio_pika.connect_robust(_broker_url()), timeout=5)
@@ -49,7 +62,7 @@ def rabbitmq_available():
     try:
         asyncio.run(probe())
     except Exception as exc:
-        pytest.skip(
+        _skip_or_fail(
             f"RabbitMQ unreachable at {_broker_url()} ({exc.__class__.__name__}). "
             "Start the stack (docker compose up gamenight-rabbitmq) or point "
             "INTEGRATION_RABBITMQ_URL at a live broker."

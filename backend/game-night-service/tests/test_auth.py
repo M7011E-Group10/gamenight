@@ -4,6 +4,7 @@ The PyJWKClient (network-bound) is replaced by a stub; tokens are real RS256
 JWTs signed with freshly generated RSA keys, so signature/issuer validation
 exercises the genuine PyJWT code paths.
 """
+
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 import jwt as pyjwt
@@ -66,9 +67,7 @@ async def test_valid_token_accepted(keypair, monkeypatch):
     priv, pub = keypair
     stub = StubJwksClient(signing_key=pub)
     monkeypatch.setattr(auth, "_jwks_client", stub)
-    payload = await auth.get_current_user(
-        authorization=f"Bearer {_make_token(priv, DEFAULT_ISS)}"
-    )
+    payload = await auth.get_current_user(authorization=f"Bearer {_make_token(priv, DEFAULT_ISS)}")
     assert payload["sub"] == "u1"
     assert len(stub.requested_tokens) == 1
 
@@ -79,9 +78,7 @@ async def test_bad_signature_rejected(keypair, monkeypatch):
     stub = StubJwksClient(signing_key=other.public_key())
     monkeypatch.setattr(auth, "_jwks_client", stub)
     with pytest.raises(HTTPException) as ei:
-        await auth.get_current_user(
-            authorization=f"Bearer {_make_token(priv, DEFAULT_ISS)}"
-        )
+        await auth.get_current_user(authorization=f"Bearer {_make_token(priv, DEFAULT_ISS)}")
     assert ei.value.status_code == 401
 
 

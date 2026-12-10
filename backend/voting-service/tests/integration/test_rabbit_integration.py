@@ -7,6 +7,7 @@ exactly what arrives — envelope, routing key, content type, delivery mode,
 message id. These are the messages live-update-service consumes. Skips cleanly
 when the broker is unreachable (see conftest.py).
 """
+
 import asyncio
 import json
 import uuid

@@ -1,4 +1,5 @@
 """Unit tests for database wiring (no real Postgres)."""
+
 import pytest
 
 import app.database as database

@@ -7,6 +7,7 @@ Publishes the shared LiveEvent envelope to the gamenight.events topic exchange
 Best-effort by design: if the broker is unreachable the request still succeeds
 and the failure is logged (at-most-once delivery for now).
 """
+
 import json
 import logging
 import uuid
@@ -35,9 +36,7 @@ async def _get_exchange() -> aio_pika.Exchange:
     return _exchange
 
 
-async def publish_live_event(
-    event_type: str, night_id: uuid.UUID | None, data: dict
-) -> bool:
+async def publish_live_event(event_type: str, night_id: uuid.UUID | None, data: dict) -> bool:
     """Publish one domain event using the shared LiveEvent envelope.
 
     Returns True on success, False (logged) on failure.

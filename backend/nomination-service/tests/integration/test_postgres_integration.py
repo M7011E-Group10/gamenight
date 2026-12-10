@@ -4,6 +4,7 @@ Real database, real migration, real rows — see conftest.py for what stays
 stubbed (auth identity, publisher recording) and how to point the layer at a
 different Postgres.
 """
+
 import uuid
 from datetime import datetime, timezone
 
@@ -58,17 +59,43 @@ async def test_list_orders_by_created_at_then_id(nominations_client):
 
     base = datetime(2026, 12, 8, tzinfo=timezone.utc)
     rows = [
-        Nomination(id=uuid.uuid4(), night_id="n1", steam_app_id=11, game_name="late",
-                   nominated_by="seed", created_at=base.replace(hour=11)),
-        Nomination(id=uuid.uuid4(), night_id="n1", steam_app_id=12, game_name="early",
-                   nominated_by="seed", created_at=base.replace(hour=9)),
-        Nomination(id=uuid.uuid4(), night_id="n1", steam_app_id=13, game_name="tie-a",
-                   nominated_by="seed", created_at=base.replace(hour=10)),
+        Nomination(
+            id=uuid.uuid4(),
+            night_id="n1",
+            steam_app_id=11,
+            game_name="late",
+            nominated_by="seed",
+            created_at=base.replace(hour=11),
+        ),
+        Nomination(
+            id=uuid.uuid4(),
+            night_id="n1",
+            steam_app_id=12,
+            game_name="early",
+            nominated_by="seed",
+            created_at=base.replace(hour=9),
+        ),
+        Nomination(
+            id=uuid.uuid4(),
+            night_id="n1",
+            steam_app_id=13,
+            game_name="tie-a",
+            nominated_by="seed",
+            created_at=base.replace(hour=10),
+        ),
     ]
     # A same-timestamp pair whose expected order we compute on (created_at, id).
     tie_ts = base.replace(hour=10)
-    rows.append(Nomination(id=uuid.uuid4(), night_id="n1", steam_app_id=14, game_name="tie-b",
-                           nominated_by="seed", created_at=tie_ts))
+    rows.append(
+        Nomination(
+            id=uuid.uuid4(),
+            night_id="n1",
+            steam_app_id=14,
+            game_name="tie-b",
+            nominated_by="seed",
+            created_at=tie_ts,
+        )
+    )
 
     async with nominations_client.session_factory() as session:
         session.add_all(rows)
@@ -91,9 +118,7 @@ async def test_list_orders_by_created_at_then_id(nominations_client):
 
 async def test_create_persists_and_publishes_full_event(nominations_client):
     client = nominations_client.client
-    created = await client.post(
-        "/api/nominations", json={"night_id": "n1", "steam_app_id": 271590}
-    )
+    created = await client.post("/api/nominations", json={"night_id": "n1", "steam_app_id": 271590})
     assert created.status_code == 201, created.text
     body = created.json()
     nomination_id = uuid.UUID(body["id"])
@@ -178,7 +203,9 @@ async def test_delete_other_users_nomination_403(nominations_client):
     nomination_id = uuid.UUID(created.json()["id"])
 
     nominations_client.identity["claims"] = {
-        "sub": "other-user", "preferred_username": "mallory", "realm_access": {"roles": ["member"]}
+        "sub": "other-user",
+        "preferred_username": "mallory",
+        "realm_access": {"roles": ["member"]},
     }
     r = await client.delete(f"/api/nominations/{nomination_id}")
     assert r.status_code == 403
@@ -191,7 +218,9 @@ async def test_host_can_delete_any_nomination(nominations_client):
     nomination_id = uuid.UUID(created.json()["id"])
 
     nominations_client.identity["claims"] = {
-        "sub": "host-user", "preferred_username": "bob", "realm_access": {"roles": ["host"]}
+        "sub": "host-user",
+        "preferred_username": "bob",
+        "realm_access": {"roles": ["host"]},
     }
     r = await client.delete(f"/api/nominations/{nomination_id}")
     assert r.status_code == 204

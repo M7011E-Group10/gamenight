@@ -5,6 +5,7 @@ Postgres in tests/integration); everything else runs for real: the Steam
 client issues genuine httpx calls to the local fake Steam server, and the
 publisher boundary records the exact LiveEvent data the route would publish.
 """
+
 import uuid
 from datetime import datetime, timezone
 
@@ -22,8 +23,8 @@ class FakeSession:
 
     def __init__(self, rows=None, count=None, single=None, duplicate=False):
         self.rows = list(rows or [])
-        self.count = count          # value returned by scalar() (per-user count)
-        self.single = single        # value returned by get()
+        self.count = count  # value returned by scalar() (per-user count)
+        self.single = single  # value returned by get()
         self.duplicate = duplicate  # commit raises IntegrityError
         self.added = []
         self.deleted = []
@@ -113,7 +114,12 @@ async def _client(app):
 
 def _steam_game_response(app_id=271590, name="Elden Ring", image="img/elden.jpg"):
     """Canned /api/appdetails payload the local fake Steam server serves."""
-    return {str(app_id): {"success": True, "data": {"type": "game", "name": name, "header_image": image}}}
+    return {
+        str(app_id): {
+            "success": True,
+            "data": {"type": "game", "name": name, "header_image": image},
+        }
+    }
 
 
 # --- POST /api/nominations --------------------------------------------------
@@ -338,7 +344,9 @@ async def test_search_happy_path(steam_server, monkeypatch):
     assert [g["name"] for g in r.json()] == ["Elden Ring", "Baldur's Gate 3"]
 
 
-@pytest.mark.parametrize("params", [{"q": "e"}, {"q": "elden", "limit": 0}, {"q": "elden", "limit": 26}])
+@pytest.mark.parametrize(
+    "params", [{"q": "e"}, {"q": "elden", "limit": 0}, {"q": "elden", "limit": 26}]
+)
 async def test_search_validation_422(params):
     db = FakeSession()
     app, _ = _make_app(db, MEMBER)

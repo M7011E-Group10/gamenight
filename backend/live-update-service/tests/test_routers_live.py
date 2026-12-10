@@ -6,6 +6,7 @@ ASGI app is driven with a small streaming driver (see asgi_stream.py) because
 httpx.ASGITransport buffers responses and can never return for an endless SSE
 stream.
 """
+
 import json
 
 from fastapi import FastAPI
@@ -42,8 +43,8 @@ async def test_stream_connected_first_then_live_sse_framing():
     assert lines[0] == ": connected"
     assert "event: vote.cast" in lines
     assert "id: e1" in lines
-    data_line = next(l for l in lines if l.startswith("data:"))
-    payload = json.loads(data_line[len("data: "):])
+    data_line = next(line for line in lines if line.startswith("data:"))
+    payload = json.loads(data_line[len("data: ") :])
     assert payload["event_type"] == "vote.cast"
     assert payload["event_id"] == "e1"
     assert payload["night_id"] == "n1"
@@ -62,8 +63,8 @@ async def test_last_event_id_replays_newer_events_without_new_publish():
 
     assert "id: e2" in lines
     assert "id: e1" not in lines  # the known id itself is not resent
-    data_line = next(l for l in lines if l.startswith("data:"))
-    assert json.loads(data_line[len("data: "):])["event_id"] == "e2"
+    data_line = next(line for line in lines if line.startswith("data:"))
+    assert json.loads(data_line[len("data: ") :])["event_id"] == "e2"
 
 
 async def test_second_stream_beyond_limit_returns_429():

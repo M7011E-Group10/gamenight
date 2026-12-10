@@ -1,0 +1,173 @@
+# CI pipeline (based on course tutorial 10-testing-ci).
+#
+# Runs on every pull request to main and every push to main. A PR can only be
+# merged when the final "All checks passed" job is green (enforced by branch
+# protection in the GitHub settings).
+
+# NOTE: Codecov is not added here.
+name: CI
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+  # Lets a later deploy workflow reuse this file ("run CI, then deploy").
+  workflow_call:
+
+# If you push again to the same PR while CI is still running, cancel the old
+# run - only the newest commit matters, and it saves runner minutes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: the workflow can only read the repository.
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Lint: style + common mistakes in all backend code (flake8 + black).
+  #    Config lives in backend/.flake8 and backend/pyproject.toml.
+  # ---------------------------------------------------------------------------
+  backend-lint:
+    name: Backend lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install flake8==7.1.1 black==24.10.0
+      - name: flake8 (code problems)
+        run: flake8 */app */tests */alembic
+      - name: black (formatting) - run `black */app */tests */alembic` in backend/ to fix
+        run: black --check --diff */app */tests */alembic
+
+  # ---------------------------------------------------------------------------
+  # 2. Tests: one job PER SERVICE (a "matrix"), running in parallel. Each job
+  #    gets its own throwaway Postgres + RabbitMQ so the integration tests run
+  #    against real infrastructure, exactly like docker compose when testing
+  #    locally.
+  # ---------------------------------------------------------------------------
+  backend-tests:
+    name: Tests (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      # Keep testing the other services even if one fails, so you see every
+      # broken service in one run instead of fixing them one at a time.
+      fail-fast: false
+      matrix:
+        service:
+          - game-night-service
+          - nomination-service
+          - voting-service
+          - live-update-service
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: gamenight
+        ports: ["5432:5432"]
+        # Don't start the tests until Postgres actually accepts connections.
+        options: >-
+          --health-cmd "pg_isready -U ci -d gamenight"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      rabbitmq:
+        image: rabbitmq:3-management
+        env:
+          # Not "guest": RabbitMQ only allows guest from inside its own
+          # container, and our tests connect from the runner.
+          RABBITMQ_DEFAULT_USER: ci
+          RABBITMQ_DEFAULT_PASS: ci
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s --health-timeout 10s --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend/${{ matrix.service }}
+
+    env:
+      # Point the integration conftests at the service containers above.
+      INTEGRATION_DATABASE_URL: postgresql+asyncpg://ci:ci@localhost:5432/gamenight
+      INTEGRATION_RABBITMQ_URL: amqp://ci:ci@localhost:5672/
+      # Unreachable Postgres/RabbitMQ = FAIL, not silently skip (see
+      # _skip_or_fail in tests/integration/conftest.py).
+      REQUIRE_INTEGRATION: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12" # same as the Dockerfiles
+          cache: pip # reuse downloaded packages between runs (faster)
+          cache-dependency-path: backend/${{ matrix.service }}/requirements.txt
+      - run: pip install -r requirements.txt
+
+      - name: Run tests with coverage
+        run: coverage run --source=app -m pytest -v
+
+      - name: Coverage report (fails if below 80%)
+        run: |
+          # Also shown on the run's summary page in GitHub.
+          echo "### Coverage: ${{ matrix.service }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          coverage report --show-missing | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          coverage report --fail-under=80 > /dev/null
+
+      - name: Save HTML coverage report
+        if: always()
+        run: coverage html -d htmlcov
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-${{ matrix.service }}
+          path: backend/${{ matrix.service }}/htmlcov
+
+  # ---------------------------------------------------------------------------
+  # 3. Frontend: lint + make sure it builds. Add `npm test` here once the
+  #    frontend tests exist.
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: Frontend lint & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22" # same as frontend/Dockerfile
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      # TODO: enable when frontend tests exist
+      # - run: npm test -- --coverage
+
+  # ---------------------------------------------------------------------------
+  # 4. One single "gate" job. Branch protection only needs to require THIS
+  #    check, so adding/removing services in the matrix never requires
+  #    touching the GitHub settings.
+  # ---------------------------------------------------------------------------
+  all-checks:
+    name: All checks passed
+    if: always()
+    needs: [backend-lint, backend-tests, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any required job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "Everything passed"

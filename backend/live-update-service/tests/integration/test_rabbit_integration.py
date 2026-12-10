@@ -3,6 +3,7 @@
 Real broker, real consumer, real SSE round-trip — see conftest.py for what
 stays stubbed and how to point the layer at a different RabbitMQ.
 """
+
 import asyncio
 import json
 
@@ -33,8 +34,8 @@ async def test_sse_stream_receives_event_from_real_exchange(live_client, publish
     assert lines[0] == ": connected"
     assert "event: vote.cast" in lines
     assert "id: e-int-1" in lines
-    data_line = next(l for l in lines if l.startswith("data:"))
-    payload = json.loads(data_line[len("data: "):])
+    data_line = next(line for line in lines if line.startswith("data:"))
+    payload = json.loads(data_line[len("data: ") :])
     assert payload["event_id"] == "e-int-1"
     assert payload["night_id"] == "n1"
     assert payload["data"] == {"game": "g1", "voter": "u9"}

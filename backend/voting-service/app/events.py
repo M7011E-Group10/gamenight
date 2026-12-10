@@ -147,7 +147,9 @@ class NominationConsumer:
         try:
             await self.apply(event.event_type, nomination_id, night_id, event.data)
         except Exception:
-            logger.exception("Failed to apply %s for nomination %s", event.event_type, nomination_id)
+            logger.exception(
+                "Failed to apply %s for nomination %s", event.event_type, nomination_id
+            )
             await asyncio.sleep(_REQUEUE_DELAY_SECONDS)
             await message.nack(requeue=True)
             return

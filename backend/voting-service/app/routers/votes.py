@@ -19,11 +19,13 @@ router = APIRouter()
 VOTE_CAST = "vote.cast"
 VOTE_WITHDRAWN = "vote.withdrawn"
 
+
 def _user_id(claims: dict[str, Any]) -> str:
     subject = claims.get("sub")
     if not isinstance(subject, str) or not subject:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has no subject")
     return subject
+
 
 async def _require_available_game(
     session: AsyncSession, nomination_id: uuid.UUID, night_id: str
@@ -41,6 +43,7 @@ async def _require_available_game(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Nomination not found for this game night",
         )
+
 
 async def _tally(session: AsyncSession, night_id: str) -> VoteTally:
     rows = (
@@ -61,6 +64,7 @@ async def _tally(session: AsyncSession, night_id: str) -> VoteTally:
         candidates=candidates,
     )
 
+
 def _count_for(tally: VoteTally, nomination_id: uuid.UUID) -> int:
     return next(
         (
@@ -71,14 +75,14 @@ def _count_for(tally: VoteTally, nomination_id: uuid.UUID) -> int:
         0,
     )
 
-async def _publish(
-    request: Request, event_type: str, night_id: str, data: dict[str, Any]
-) -> None:
+
+async def _publish(request: Request, event_type: str, night_id: str, data: dict[str, Any]) -> None:
     publisher: RabbitEventPublisher = request.app.state.event_publisher
     try:
         await publisher.publish(event_type, night_id, data)
     except Exception:
         logger.exception("Failed to publish %s for game night %s", event_type, night_id)
+
 
 @router.get("", response_model=VoteTally, summary="Get anonymous vote totals for a game night")
 async def get_tally(
@@ -87,6 +91,7 @@ async def get_tally(
     _claims: dict[str, Any] = Depends(require_member),
 ) -> VoteTally:
     return await _tally(session, night_id)
+
 
 @router.get("/me", response_model=VoteOut, summary="Get the current user's vote")
 async def get_my_vote(
@@ -100,6 +105,7 @@ async def get_my_vote(
     if vote is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vote not found")
     return vote
+
 
 @router.post(
     "",
@@ -169,6 +175,7 @@ async def cast_vote(
         },
     )
     return vote
+
 
 @router.delete(
     "",

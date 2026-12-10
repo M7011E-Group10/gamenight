@@ -6,6 +6,7 @@ its state is an in-memory EventHub fed by RabbitMQ — so there is no
 DATABASE_URL to pin; nothing connects at import time and the unit layer stays
 free of Docker/network dependencies.
 """
+
 import os
 
 os.environ.setdefault("SERVICE_NAME", "live-update-service")

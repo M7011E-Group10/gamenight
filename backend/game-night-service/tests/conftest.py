@@ -5,11 +5,10 @@ exist when app.config instantiates Settings and app.database builds the engine.
 The asyncpg engine is created lazily (no connection at import time), which is
 exactly what keeps the unit layer free of Docker/network dependencies.
 """
+
 import os
 
-os.environ.setdefault(
-    "DATABASE_URL", "postgresql+asyncpg://test:test@localhost:5432/gamenight"
-)
+os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://test:test@localhost:5432/gamenight")
 os.environ.setdefault("DB_SCHEMA", "nights")
 os.environ.setdefault("SERVICE_NAME", "game-night-service")
 os.environ.setdefault("API_PREFIX", "/api/nights")

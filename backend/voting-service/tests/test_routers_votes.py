@@ -7,6 +7,7 @@ The FakeSession also holds the available_games read model (A, B and C on
 night n1 by default), which the nomination check queries locally. The
 publisher boundary records the exact LiveEvent data the route would publish.
 """
+
 import itertools
 import logging
 import uuid
@@ -49,7 +50,9 @@ class FakeSession:
     def __init__(self, available=None):
         # available_games read model: {(night_id, nomination_id)}
         self.available: set[tuple[str, uuid.UUID]] = (
-            set(available) if available is not None else {("n1", g) for g in (GAME_A, GAME_B, GAME_C)}
+            set(available)
+            if available is not None
+            else {("n1", g) for g in (GAME_A, GAME_B, GAME_C)}
         )
         self.available_lookups = 0
         self.rows: dict[uuid.UUID, dict] = {}
@@ -75,7 +78,9 @@ class FakeSession:
         return row
 
     def votes_of(self, voter_id, night_id="n1"):
-        return [r for r in self.rows.values() if r["voter_id"] == voter_id and r["night_id"] == night_id]
+        return [
+            r for r in self.rows.values() if r["voter_id"] == voter_id and r["night_id"] == night_id
+        ]
 
     def _load(self, row):
         obj = self.identity.get(row["id"])

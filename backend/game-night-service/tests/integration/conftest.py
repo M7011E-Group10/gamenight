@@ -14,6 +14,7 @@ Environment overrides:
                             (matches gamenight-postgres' published port in docker-compose.yml)
   INTEGRATION_DB_SCHEMA     default nights_test
 """
+
 import asyncio
 import os
 import subprocess
@@ -23,6 +24,18 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+
+
+def _skip_or_fail(reason: str):
+    """Skip when infrastructure is missing locally, but FAIL in CI.
+
+    CI sets REQUIRE_INTEGRATION=1 so a broken Postgres/RabbitMQ service
+    container turns the build red instead of silently skipping every test.
+    """
+    if os.environ.get("REQUIRE_INTEGRATION") == "1":
+        pytest.fail(reason, pytrace=False)
+    pytest.skip(reason)
+
 
 # backend/game-night-service (two levels up from tests/integration/)
 SERVICE_ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +62,7 @@ def postgres_available():
     try:
         import asyncpg
     except ImportError as exc:
-        pytest.skip(f"asyncpg not installed in this environment ({exc}).")
+        _skip_or_fail(f"asyncpg not installed in this environment ({exc}).")
 
     async def probe():
         conn = await asyncio.wait_for(asyncpg.connect(dsn=_raw_dsn()), timeout=5)
@@ -58,7 +71,7 @@ def postgres_available():
     try:
         asyncio.run(probe())
     except Exception as exc:
-        pytest.skip(
+        _skip_or_fail(
             f"Postgres unreachable at {_db_url()} ({exc.__class__.__name__}). "
             "Start the stack (docker compose up gamenight-postgres) or point "
             "INTEGRATION_DATABASE_URL at a live database."

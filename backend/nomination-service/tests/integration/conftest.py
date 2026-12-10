@@ -15,6 +15,7 @@ Environment overrides:
   INTEGRATION_DB_SCHEMA     default nominations_test
   INTEGRATION_RABBITMQ_URL  default amqp://ablin:janqvist@localhost:5672/
 """
+
 import asyncio
 import os
 import subprocess
@@ -24,6 +25,18 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
+
+
+def _skip_or_fail(reason: str):
+    """Skip when infrastructure is missing locally, but FAIL in CI.
+
+    CI sets REQUIRE_INTEGRATION=1 so a broken Postgres/RabbitMQ service
+    container turns the build red instead of silently skipping every test.
+    """
+    if os.environ.get("REQUIRE_INTEGRATION") == "1":
+        pytest.fail(reason, pytrace=False)
+    pytest.skip(reason)
+
 
 # backend/nomination-service (two levels up from tests/integration/)
 SERVICE_ROOT = Path(__file__).resolve().parents[2]
@@ -69,7 +82,7 @@ def postgres_available():
     try:
         import asyncpg
     except ImportError as exc:
-        pytest.skip(f"asyncpg not installed in this environment ({exc}).")
+        _skip_or_fail(f"asyncpg not installed in this environment ({exc}).")
 
     async def probe():
         conn = await asyncio.wait_for(asyncpg.connect(dsn=_raw_dsn()), timeout=5)
@@ -78,7 +91,7 @@ def postgres_available():
     try:
         asyncio.run(probe())
     except Exception as exc:
-        pytest.skip(
+        _skip_or_fail(
             f"Postgres unreachable at {_db_url()} ({exc.__class__.__name__}). "
             "Start the stack (docker compose up gamenight-postgres) or point "
             "INTEGRATION_DATABASE_URL at a live database."
@@ -92,7 +105,7 @@ def rabbitmq_available():
     try:
         import aio_pika
     except ImportError as exc:
-        pytest.skip(f"aio-pika not installed in this environment ({exc}).")
+        _skip_or_fail(f"aio-pika not installed in this environment ({exc}).")
 
     async def probe():
         conn = await asyncio.wait_for(aio_pika.connect_robust(_broker_url()), timeout=5)
@@ -101,7 +114,7 @@ def rabbitmq_available():
     try:
         asyncio.run(probe())
     except Exception as exc:
-        pytest.skip(
+        _skip_or_fail(
             f"RabbitMQ unreachable at {_broker_url()} ({exc.__class__.__name__}). "
             "Start the stack (docker compose up gamenight-rabbitmq) or point "
             "INTEGRATION_RABBITMQ_URL at a live broker."
@@ -173,10 +186,22 @@ async def clean_nominations_table(integration_engine):
 # Canned /api/appdetails entries for the local fake Steam server: a few real
 # app ids so tests can nominate several distinct games.
 _STEAM_GAMES = {
-    "271590": {"success": True, "data": {"type": "game", "name": "Elden Ring", "header_image": "img/elden.jpg"}},
-    "1245620": {"success": True, "data": {"type": "game", "name": "Baldur's Gate 3", "header_image": "img/bg3.jpg"}},
-    "1086940": {"success": True, "data": {"type": "game", "name": "Cyberpunk 2077", "header_image": "img/cp2077.jpg"}},
-    "570": {"success": True, "data": {"type": "game", "name": "Counter-Strike 2", "header_image": "img/cs2.jpg"}},
+    "271590": {
+        "success": True,
+        "data": {"type": "game", "name": "Elden Ring", "header_image": "img/elden.jpg"},
+    },
+    "1245620": {
+        "success": True,
+        "data": {"type": "game", "name": "Baldur's Gate 3", "header_image": "img/bg3.jpg"},
+    },
+    "1086940": {
+        "success": True,
+        "data": {"type": "game", "name": "Cyberpunk 2077", "header_image": "img/cp2077.jpg"},
+    },
+    "570": {
+        "success": True,
+        "data": {"type": "game", "name": "Counter-Strike 2", "header_image": "img/cs2.jpg"},
+    },
 }
 
 
@@ -220,7 +245,9 @@ async def _nominations_app(session_factory, identity, published, steam_server, m
 
 
 @pytest.fixture()
-async def nominations_client(clean_nominations_table, integration_engine, steam_server, monkeypatch):
+async def nominations_client(
+    clean_nominations_table, integration_engine, steam_server, monkeypatch
+):
     """Real routes over real Postgres. Identity is mutable per request so one
     client can act as several users; the publisher records envelopes locally."""
     from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -241,7 +268,9 @@ async def nominations_client(clean_nominations_table, integration_engine, steam_
 
 
 @pytest.fixture()
-async def rabbit_client(clean_nominations_table, integration_engine, steam_server, monkeypatch, rabbitmq_available):
+async def rabbit_client(
+    clean_nominations_table, integration_engine, steam_server, monkeypatch, rabbitmq_available
+):
     """Real routes + the GENUINE RabbitEventPublisher against a live broker."""
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
@@ -255,7 +284,9 @@ async def rabbit_client(clean_nominations_table, integration_engine, steam_serve
     publisher = RabbitEventPublisher()
     await publisher.start()
     try:
-        app = await _nominations_app(session_factory, identity, published, steam_server, monkeypatch)
+        app = await _nominations_app(
+            session_factory, identity, published, steam_server, monkeypatch
+        )
         app.state.event_publisher = publisher
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

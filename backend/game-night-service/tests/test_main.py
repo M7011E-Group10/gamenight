@@ -4,6 +4,7 @@ Uses the real app from app.main (DATABASE_URL is set by conftest; the engine
 never connects at import time). Night routes are hit WITHOUT a token to prove
 the auth dependency is wired in.
 """
+
 import uuid
 
 import httpx

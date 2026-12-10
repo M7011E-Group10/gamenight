@@ -6,6 +6,7 @@ tests consume from their own exclusive queues bound per routing key to verify
 exactly what arrives — envelope, routing key, content type, delivery mode,
 message id. Skips cleanly when the broker is unreachable (see conftest.py).
 """
+
 import asyncio
 import json
 from types import SimpleNamespace
@@ -97,11 +98,11 @@ async def test_create_publishes_game_nominated_on_real_exchange(rabbit_client, w
     assert count == 1
 
 
-async def test_withdraw_publishes_nomination_withdrawn_on_real_exchange(rabbit_client, wire_consumer):
+async def test_withdraw_publishes_nomination_withdrawn_on_real_exchange(
+    rabbit_client, wire_consumer
+):
     client = rabbit_client.client
-    queue = await _bind_queue(
-        wire_consumer.channel, wire_consumer.exchange, "nomination.withdrawn"
-    )
+    queue = await _bind_queue(wire_consumer.channel, wire_consumer.exchange, "nomination.withdrawn")
 
     r = await client.post(
         "/api/nominations", json={"night_id": NIGHT_ID, "steam_app_id": ELDEN_APP_ID}
