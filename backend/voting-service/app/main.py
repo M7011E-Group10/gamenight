@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.database import engine
-from app.events import RabbitEventPublisher
+from app.events import NominationConsumer, RabbitEventPublisher
 from app.routers.votes import router as votes_router
 
 logger = logging.getLogger(__name__)
@@ -27,11 +27,16 @@ async def lifespan(app: FastAPI):
     if settings.run_migrations:
         await asyncio.to_thread(_run_migrations)
     publisher = RabbitEventPublisher()
-    await publisher.start()
-    app.state.event_publisher = publisher
+    consumer = NominationConsumer()
     try:
+        await publisher.start()
+        app.state.event_publisher = publisher
+        # After migrations: the consumer writes to available_games.
+        await consumer.start()
+        app.state.nomination_consumer = consumer
         yield
     finally:
+        await consumer.stop()
         await publisher.stop()
         await engine.dispose()
 
@@ -44,6 +49,9 @@ async def healthz(request: Request) -> dict[str, str]:
     publisher: RabbitEventPublisher = request.app.state.event_publisher
     if not publisher.is_connected:
         raise HTTPException(status_code=503, detail="RabbitMQ publisher is not connected")
+    consumer: NominationConsumer = request.app.state.nomination_consumer
+    if not consumer.is_connected:
+        raise HTTPException(status_code=503, detail="RabbitMQ consumer is not connected")
     try:
         async with engine.connect() as connection:
             await connection.execute(text("SELECT 1"))

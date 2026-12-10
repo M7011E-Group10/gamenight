@@ -2,17 +2,15 @@ import logging
 import uuid
 from typing import Any
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_member
-from app.config import settings
 from app.database import get_session
 from app.events import RabbitEventPublisher
-from app.models import Vote
+from app.models import AvailableGame, Vote
 from app.schemas import CandidateTally, VoteCast, VoteOut, VoteTally
 
 logger = logging.getLogger(__name__)
@@ -27,51 +25,18 @@ def _user_id(claims: dict[str, Any]) -> str:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has no subject")
     return subject
 
-async def _require_nomination(
-    nomination_id: uuid.UUID, night_id: str, authorization: str | None
+async def _require_available_game(
+    session: AsyncSession, nomination_id: uuid.UUID, night_id: str
 ) -> None:
-    if authorization is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing authorization header",
+    # available_games is kept in sync from nomination-service's events, so no
+    # call to nomination-service is needed here.
+    found = await session.scalar(
+        select(AvailableGame.nomination_id).where(
+            AvailableGame.nomination_id == nomination_id,
+            AvailableGame.night_id == night_id,
         )
-    try:
-        async with httpx.AsyncClient(timeout=settings.nomination_timeout_seconds) as client:
-            response = await client.get(
-                f"{settings.nomination_service_url.rstrip('/')}/api/nominations",
-                params={"night_id": night_id},
-                headers={"Authorization": authorization},
-            )
-            response.raise_for_status()
-    except httpx.HTTPStatusError as exc:
-        if exc.response.status_code in (401, 403):
-            raise HTTPException(
-                status_code=exc.response.status_code,
-                detail="Nomination service rejected the access token",
-            ) from exc
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Nomination service is unavailable",
-        ) from exc
-    except httpx.HTTPError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Nomination service is unavailable",
-        ) from exc
-
-    try:
-        nominations = response.json()
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Nomination service returned an invalid response",
-        ) from exc
-    if not isinstance(nominations, list):
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Nomination service returned an invalid response",
-        )
-    if not any(item.get("id") == str(nomination_id) for item in nominations if isinstance(item, dict)):
+    )
+    if found is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Nomination not found for this game night",
@@ -142,7 +107,6 @@ async def get_my_vote(
     summary="Cast or change the current user's vote",
     responses={
         404: {"description": "Nomination does not belong to the game night"},
-        503: {"description": "Nomination service unavailable"},
     },
 )
 async def cast_vote(
@@ -152,11 +116,7 @@ async def cast_vote(
     claims: dict[str, Any] = Depends(require_member),
 ) -> Vote:
     voter_id = _user_id(claims)
-    await _require_nomination(
-        body.nomination_id,
-        body.night_id,
-        request.headers.get("Authorization"),
-    )
+    await _require_available_game(session, body.nomination_id, body.night_id)
 
     previous = await session.scalar(
         select(Vote).where(Vote.night_id == body.night_id, Vote.voter_id == voter_id)

@@ -23,3 +23,19 @@ class Vote(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), server_onupdate=func.now()
     )
+
+class AvailableGame(Base):
+    """Local read model of nominations, kept in sync from nomination-service's
+    game.nominated / nomination.withdrawn events. Lets cast_vote validate a
+    nomination without calling nomination-service."""
+
+    __tablename__ = "available_games"
+    __table_args__ = (Index("ix_available_games_night", "night_id"),)
+
+    nomination_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    night_id: Mapped[str] = mapped_column(String(100))
+    steam_app_id: Mapped[int | None]
+    game_name: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
