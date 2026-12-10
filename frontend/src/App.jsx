@@ -63,7 +63,6 @@ function MainNavigation({ activePage, onNavigate, nominationCount }) {
     ['vote', 'Rösta', 'vote'],
     ['nominations', 'Nomineringar', 'sparkles'],
     ['schedule', 'Schema', 'calendar'],
-    ['history', 'Historik', 'trophy'],
   ]
 
   return (
@@ -344,11 +343,6 @@ function VoteAndNominationPage({ page, nominations, votes, onNominate, onVote, s
       title: 'Spelschema',
       description: 'Den aktuella fasen bestämmer när du kan nominera och rösta.',
     },
-    history: {
-      eyebrow: 'Tidigare game nights',
-      title: 'Historik',
-      description: 'Resultat och mest populära spel från tidigare veckor.',
-    },
   }
   const copy = pageCopy[page]
 
@@ -389,19 +383,9 @@ function VoteAndNominationPage({ page, nominations, votes, onNominate, onVote, s
         </div>
       </div>
       <div className="roadmap-card">
-        {page === 'schedule' ? (
-          <>
-            <NightPhase icon="sparkles" title="Nominering" meta="Öppen" active />
-            <NightPhase icon="vote" title="Röstning" meta="Öppnar onsdag 18:00" />
-            <NightPhase icon="game" title="Game night" meta="Fredag 19:00" />
-          </>
-        ) : (
-          <div className="empty-state">
-            <GameIcon name="trophy" size={28} />
-            <strong>Historiken är ännu inte ansluten</strong>
-            <p>Bakendelsenheten behöver ett endpoint för tidigare game nights.</p>
-          </div>
-        )}
+        <NightPhase icon="sparkles" title="Nominering" meta="Öppen" active />
+        <NightPhase icon="vote" title="Röstning" meta="Öppnar onsdag 18:00" />
+        <NightPhase icon="game" title="Game night" meta="Fredag 19:00" />
       </div>
     </section>
   )

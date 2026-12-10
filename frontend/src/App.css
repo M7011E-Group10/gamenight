@@ -55,7 +55,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 3px; backg
 .night-hero__visual strong { margin-top: 14px; color: #fff; font-size: 16px; }
 .night-hero__visual > span { margin-top: 4px; color: #c5d0c4; font-size: 10px; }
 
-.stats-grid, .game-grid, .history-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stats-grid, .game-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .stats-grid { margin: 16px 0 29px; }
 .stat-card { display: flex; align-items: center; gap: 12px; min-height: 83px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
 .stat-icon { flex: 0 0 auto; width: 36px; height: 36px; background: #edf0e9; color: #5f7845; }
@@ -161,7 +161,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 3px; backg
   .app-shell { display: block; }
   .sidebar { position: fixed; inset: auto 10px 10px; z-index: 20; width: auto; height: 60px; padding: 5px; border: 1px solid #bbb; border-radius: 5px; }
   .brand, .nav-label, .sidebar-event, .sidebar-footer, .nav-badge, kbd, .notification-button, .night-hero__visual { display: none; }
-  .main-nav { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; margin: 0; }
+  .main-nav { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; margin: 0; }
   .nav-item { flex-direction: column; justify-content: center; gap: 2px; min-height: 48px; margin: 0; padding: 0 3px; font-size: 8px; }
   .main-area { padding-bottom: 80px; }
   .topbar { padding: 10px 16px; }
@@ -170,6 +170,6 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 3px; backg
   .night-hero { grid-template-columns: 1fr; }
   .night-hero__content { padding: 25px 22px; }
   .night-hero h2 { font-size: 31px; }
-  .stats-grid, .game-grid, .history-grid { grid-template-columns: 1fr; }
+  .stats-grid, .game-grid { grid-template-columns: 1fr; }
   .page-intro--standalone { align-items: flex-start; flex-direction: column; }
 }
