@@ -1,1 +1,18 @@
 # gamenight
+
+[![Coverage](https://codecov.io/gh/M7011E-Group10/gamenight/branch/main/graph/badge.svg)](https://codecov.io/gh/M7011E-Group10/gamenight)
+[![Tests](https://github.com/M7011E-Group10/gamenight/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/M7011E-Group10/gamenight/actions/workflows/ci.yml)
+
+## Check CI locally before pushing
+
+With Docker running, from the repo root:
+
+```bash
+.\check-ci.ps1     # Windows (PowerShell)
+bash check-ci.sh   # Linux / macOS
+```
+
+Runs the same checks as GitHub CI (lint, tests, 80% coverage, frontend build).
+If it ends with **ALL CHECKS PASSED**, CI will pass. If black fails, run `black .` in `backend/` to fix the formatting.
+
+Needs Python 3.12, Node 22 and Docker installed.

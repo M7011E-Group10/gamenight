@@ -23,6 +23,16 @@ docker-compose.override.yml
 .DS_Store
 Thumbs.db
 
+#Python (local test venvs, bytecode, coverage artifacts)
+
+.venv*/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
 #Goose agent hints
 
 .goosehints
