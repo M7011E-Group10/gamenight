@@ -43,9 +43,9 @@ jobs:
           python-version: "3.12"
       - run: pip install flake8==7.1.1 black==24.10.0
       - name: flake8 (code problems)
-        run: flake8 */app */tests */alembic
-      - name: black (formatting) - run `black */app */tests */alembic` in backend/ to fix
-        run: black --check --diff */app */tests */alembic
+        run: flake8 .
+      - name: black (formatting) - run `black .` in backend/ to fix
+        run: black --check --diff .
 
   # ---------------------------------------------------------------------------
   # 2. Tests: one job PER SERVICE (a "matrix"), running in parallel. Each job
