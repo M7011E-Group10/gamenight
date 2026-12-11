@@ -5,7 +5,7 @@
 # protection in the GitHub settings).
 
 # NOTE: Codecov is not added here.
-name: CI
+name: CI Pipeline
 
 on:
   pull_request:
@@ -123,6 +123,24 @@ jobs:
           coverage report --show-missing | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           coverage report --fail-under=80 > /dev/null
+
+      - name: Write coverage.xml for Codecov
+        if: ${{ !cancelled() }}
+        run: |
+          coverage xml -o coverage.xml
+          # coverage.py writes paths like "app/main.py", but all four services
+          # have an app/main.py. Prefix the real repo path so Codecov can tell
+          # them apart (backend/voting-service/app/main.py).
+          sed -i 's#filename="#filename="backend/${{ matrix.service }}/#' coverage.xml
+
+      - name: Upload coverage to Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v5
+        with:
+          # Tokenless upload (public repo), same as the course guide.
+          files: backend/${{ matrix.service }}/coverage.xml
+          # A "flag" per service: Codecov shows coverage for each separately.
+          flags: ${{ matrix.service }}
 
       - name: Save HTML coverage report
         if: always()
