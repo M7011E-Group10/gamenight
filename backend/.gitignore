@@ -94,6 +94,7 @@ pypackages/
 !.env.example
 .envrc
 .venv
+.venv-test-gn
 env/
 venv/
 ENV/
