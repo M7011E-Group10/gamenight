@@ -1,0 +1,146 @@
+import { getAccessToken } from './auth.js'
+
+const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+const nightId = import.meta.env.VITE_NIGHT_ID
+
+function authHeaders() {
+  const token = getAccessToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+async function request(path, options = {}) {
+  const response = await fetch(`${apiBase}${path}`, {
+    ...options,
+    headers: {
+      Accept: 'application/json',
+      ...authHeaders(),
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...options.headers,
+    },
+  })
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}))
+    const error = new Error(payload.detail || `Begäran misslyckades (${response.status})`)
+    error.status = response.status
+    throw error
+  }
+  return response.status === 204 ? null : response.json()
+}
+
+function nextFriday() {
+  const date = new Date()
+  const daysUntilFriday = (5 - date.getDay() + 7) % 7 || 7
+  date.setDate(date.getDate() + daysUntilFriday)
+  date.setHours(18, 0, 0, 0)
+  return date
+}
+
+function configuredNight() {
+  if (!nightId) {
+    throw new Error('VITE_NIGHT_ID saknas. Ange id:t för den aktiva game night-sessionen.')
+  }
+  const votingClosesAt = nextFriday()
+  return {
+    id: nightId,
+    displayDate: new Intl.DateTimeFormat('sv-SE', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+    }).format(votingClosesAt),
+    votingClosesAt: votingClosesAt.toISOString(),
+  }
+}
+
+export async function loadDashboard() {
+  const night = configuredNight()
+  const [nominations, tally, myVote] = await Promise.all([
+    request(`/api/nominations?night_id=${encodeURIComponent(night.id)}`),
+    request(`/api/votes?night_id=${encodeURIComponent(night.id)}`),
+    request(`/api/votes/me?night_id=${encodeURIComponent(night.id)}`).catch((error) => {
+      if (error.status === 404) return null
+      throw error
+    }),
+  ])
+
+  return {
+    night,
+    nominations,
+    votes: Object.fromEntries(
+      tally.candidates.map((candidate) => [candidate.nomination_id, candidate.vote_count])
+    ),
+    totalVotes: tally.total_votes,
+    myVote: myVote?.nomination_id || null,
+  }
+}
+
+export function castVote(currentNightId, nominationId) {
+  return request('/api/votes', {
+    method: 'POST',
+    body: JSON.stringify({ night_id: currentNightId, nomination_id: nominationId }),
+  })
+}
+
+export function searchGames(query) {
+  return request(`/api/nominations/games/search?q=${encodeURIComponent(query)}&limit=8`)
+}
+
+export function createNomination(currentNightId, game) {
+  return request('/api/nominations', {
+    method: 'POST',
+    body: JSON.stringify({
+      night_id: currentNightId,
+      steam_app_id: game.steam_app_id,
+    }),
+  })
+}
+
+function parseEventBlock(block) {
+  const lines = block.split('\n')
+  const eventType = lines.find((line) => line.startsWith('event:'))?.slice(6).trim()
+  const dataLine = lines.find((line) => line.startsWith('data:'))?.slice(5).trim()
+  if (!eventType || !dataLine) return null
+  try {
+    return { eventType, event: JSON.parse(dataLine) }
+  } catch (error) {
+    console.error('Invalid live event payload', error)
+    return null
+  }
+}
+
+export function connectToLiveUpdates(currentNightId, onEvent) {
+  const controller = new AbortController()
+
+  async function connect() {
+    try {
+      const response = await fetch(
+        `${apiBase}/api/live/stream?night_id=${encodeURIComponent(currentNightId)}`,
+        { headers: authHeaders(), signal: controller.signal }
+      )
+      if (!response.ok || !response.body) {
+        throw new Error(`Liveflödet svarade ${response.status}`)
+      }
+
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      while (!controller.signal.aborted) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const blocks = buffer.split('\n\n')
+        buffer = blocks.pop() || ''
+        blocks.forEach((block) => {
+          const parsed = parseEventBlock(block)
+          if (parsed) onEvent(parsed)
+        })
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        console.error('Live update connection failed', error)
+      }
+    }
+  }
+
+  connect()
+  return () => controller.abort()
+}
