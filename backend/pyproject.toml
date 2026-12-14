@@ -1,0 +1,6 @@
+# Shared formatter config for every backend service.
+# black reads this automatically when run from backend/ (CI and locally),
+# so everyone formats code identically.
+[tool.black]
+line-length = 100
+target-version = ["py312"]

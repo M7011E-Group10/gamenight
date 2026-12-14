@@ -17,6 +17,7 @@ if config.config_file_name is not None and config.attributes.get("configure_logg
 target_metadata = Base.metadata
 SCHEMA = settings.db_schema
 
+
 def _configure(**kwargs) -> None:
     context.configure(
         target_metadata=target_metadata,
@@ -28,16 +29,19 @@ def _configure(**kwargs) -> None:
         **kwargs,
     )
 
+
 def run_migrations_offline() -> None:
     _configure(url=settings.database_url, literal_binds=True)
     with context.begin_transaction():
         context.run_migrations()
+
 
 def _run_sync(connection: Connection) -> None:
     connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{SCHEMA}"'))
     _configure(connection=connection)
     with context.begin_transaction():
         context.run_migrations()
+
 
 async def run_migrations_online() -> None:
     engine = create_async_engine(settings.database_url)
@@ -46,6 +50,7 @@ async def run_migrations_online() -> None:
             await connection.run_sync(_run_sync)
     finally:
         await engine.dispose()
+
 
 if context.is_offline_mode():
     run_migrations_offline()

@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings
 
+
 class Settings(BaseSettings):
     service_name: str = "voting-service"
     api_prefix: str = "/api/votes"
@@ -15,11 +16,12 @@ class Settings(BaseSettings):
     rabbitmq_exchange: str = "gamenight.events"
     rabbitmq_connect_attempts: int = 10
     rabbitmq_connect_max_delay_seconds: float = 10.0
-    nomination_service_url: str = "http://nomination-service:8000"
-    nomination_timeout_seconds: float = 5.0
+    # Durable queue fed with nomination events to maintain available_games.
+    rabbitmq_nominations_queue: str = "voting-service.nominations"
 
     @property
     def allowed_roles(self) -> frozenset[str]:
         return frozenset(role.strip() for role in self.required_roles.split(",") if role.strip())
+
 
 settings = Settings()

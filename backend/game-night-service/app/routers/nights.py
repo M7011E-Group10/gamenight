@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import get_current_user
 from app.database import get_db
-from app.events import publish_event
+from app.events import publish_live_event
 from app.models import GameNight
 from app.schemas import GameNightCreate, GameNightRead
 
@@ -20,9 +20,10 @@ async def create_game_night(payload: GameNightCreate, db: AsyncSession = Depends
     db.add(game_night)
     await db.commit()
     await db.refresh(game_night)
-    # Tell the other services a night was created (best-effort publish).
+    # Tell the other services a night was created (best-effort publish) using
+    # the shared LiveEvent envelope consumed by live-update-service.
     data = GameNightRead.model_validate(game_night).model_dump(mode="json")
-    await publish_event("nights.game_night.created", data)
+    await publish_live_event("game.night.created", game_night.id, data)
     return game_night
 
 

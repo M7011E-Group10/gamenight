@@ -4,11 +4,13 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+
 class VoteCast(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     night_id: str = Field(min_length=1, max_length=100)
     nomination_id: uuid.UUID
+
 
 class VoteOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -19,14 +21,17 @@ class VoteOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+
 class CandidateTally(BaseModel):
     nomination_id: uuid.UUID
     vote_count: int
+
 
 class VoteTally(BaseModel):
     night_id: str
     total_votes: int
     candidates: list[CandidateTally]
+
 
 class LiveEvent(BaseModel):
     """Event envelope shared with live-update-service (must stay compatible)."""

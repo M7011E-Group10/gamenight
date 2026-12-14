@@ -6,6 +6,7 @@ from app.config import settings
 from app.events import EventHub, RabbitEventConsumer
 from app.routers.live import router as live_router
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     hub = EventHub()
@@ -19,8 +20,10 @@ async def lifespan(app: FastAPI):
         hub.close()
         await consumer.stop()
 
+
 app = FastAPI(title=settings.service_name, lifespan=lifespan)
 router = APIRouter(prefix=settings.api_prefix)
+
 
 @app.get("/healthz")
 @router.get("/healthz")
@@ -36,12 +39,14 @@ async def healthz(request: Request) -> dict[str, str | int]:
         "dropped_events": hub.dropped_events,
     }
 
+
 @router.get("")
 async def root() -> dict[str, str]:
     return {
         "service": settings.service_name,
         "prefix": settings.api_prefix,
     }
+
 
 app.include_router(router)
 app.include_router(live_router, prefix=settings.api_prefix)

@@ -4,6 +4,7 @@ Revision ID: 0001
 Revises:
 Create Date: 2026-12-07
 """
+
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -17,6 +18,7 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 SCHEMA = settings.db_schema
+
 
 def upgrade() -> None:
     op.create_table(
@@ -46,6 +48,7 @@ def upgrade() -> None:
         ["night_id", "nomination_id"],
         schema=SCHEMA,
     )
+
 
 def downgrade() -> None:
     op.drop_table("votes", schema=SCHEMA)

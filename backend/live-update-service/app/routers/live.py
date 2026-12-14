@@ -13,12 +13,14 @@ from app.schemas import LiveEvent
 
 router = APIRouter()
 
+
 def format_sse(event: LiveEvent) -> str:
     lines = [f"event: {event.event_type}"]
     if event.event_id is not None:
         lines.append(f"id: {event.event_id}")
     lines.append(f"data: {json.dumps(event.model_dump(mode='json'), separators=(',', ':'))}")
     return "\n".join(lines) + "\n\n"
+
 
 @router.get(
     "/stream",
@@ -53,9 +55,7 @@ async def stream_events(
             last_event_id,
         )
     except StreamLimitExceeded as exc:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)
-        ) from exc
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
 
     async def event_stream() -> AsyncIterator[str]:
         try:

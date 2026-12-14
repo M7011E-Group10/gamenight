@@ -5,6 +5,26 @@
   "registrationAllowed": false,
   "resetPasswordAllowed": true,
   "sslRequired": "external",
+  "roles": {
+    "realm": [
+      { "name": "host" },
+      { "name": "member" }
+    ]
+  },
+  "users": [
+    {
+      "username": "elias",
+      "firstName": "Elias",
+      "lastName": "Natt",
+      "email": "elias@example.com",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": ["host", "member"],
+      "credentials": [
+        { "type": "password", "value": "natt" }
+      ]
+    }
+  ],
   "clients": [
     {
       "clientId": "gamenight-api",

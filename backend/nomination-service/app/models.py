@@ -6,6 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
 
+
 class Nomination(Base):
     __tablename__ = "nominations"
     __table_args__ = (
@@ -22,6 +23,4 @@ class Nomination(Base):
     image_url: Mapped[str | None] = mapped_column(String(500))
     nominated_by: Mapped[str] = mapped_column(String(100))
     nominated_by_name: Mapped[str | None] = mapped_column(String(200))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
