@@ -11,6 +11,7 @@ from app.schemas import LiveEvent
 
 logger = logging.getLogger(__name__)
 
+
 class RabbitEventPublisher:
     """Publishes LiveEvent envelopes to the shared topic exchange, routed by event_type."""
 

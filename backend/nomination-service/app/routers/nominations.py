@@ -21,11 +21,13 @@ router = APIRouter()
 GAME_NOMINATED = "game.nominated"
 NOMINATION_WITHDRAWN = "nomination.withdrawn"
 
+
 def _user_id(claims: dict[str, Any]) -> str:
     sub = claims.get("sub")
     if not isinstance(sub, str) or not sub:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has no subject")
     return sub
+
 
 def _user_name(claims: dict[str, Any]) -> str | None:
     for claim in ("preferred_username", "name"):
@@ -34,8 +36,10 @@ def _user_name(claims: dict[str, Any]) -> str | None:
             return value[:200]
     return None
 
+
 def _event_data(nomination: Nomination) -> dict[str, Any]:
     return NominationOut.model_validate(nomination).model_dump(mode="json")
+
 
 async def _publish(request: Request, event_type: str, nomination: Nomination) -> None:
     # The row is already committed; a lost event must not fail the request.
@@ -45,6 +49,7 @@ async def _publish(request: Request, event_type: str, nomination: Nomination) ->
         await publisher.publish(event_type, nomination.night_id, _event_data(nomination))
     except Exception:
         logger.exception("Failed to publish %s for nomination %s", event_type, nomination.id)
+
 
 @router.get("", response_model=list[NominationOut], summary="List nominations for a game night")
 async def list_nominations(
@@ -58,6 +63,7 @@ async def list_nominations(
         .order_by(Nomination.created_at, Nomination.id)
     )
     return list(result)
+
 
 @router.post(
     "",
@@ -119,6 +125,7 @@ async def create_nomination(
     await _publish(request, GAME_NOMINATED, nomination)
     return nomination
 
+
 @router.delete(
     "/{nomination_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -142,6 +149,7 @@ async def delete_nomination(
     await session.commit()
     await _publish(request, NOMINATION_WITHDRAWN, nomination)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
 
 @router.get(
     "/games/search",

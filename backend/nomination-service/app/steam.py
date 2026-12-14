@@ -7,11 +7,14 @@ import httpx
 from app.config import settings
 from app.schemas import GameOut
 
+
 class GameCatalogUnavailable(Exception):
     pass
 
+
 def _params(**extra: Any) -> dict[str, Any]:
     return {"cc": settings.steam_country_code, "l": settings.steam_language, **extra}
+
 
 async def _get_json(path: str, params: dict[str, Any]) -> Any:
     try:
@@ -21,6 +24,7 @@ async def _get_json(path: str, params: dict[str, Any]) -> Any:
             return response.json()
     except (httpx.HTTPError, ValueError) as exc:
         raise GameCatalogUnavailable("Steam store is unavailable") from exc
+
 
 async def search_games(query: str, limit: int) -> list[GameOut]:
     payload = await _get_json("/api/storesearch/", _params(term=query))
@@ -36,11 +40,14 @@ async def search_games(query: str, limit: int) -> list[GameOut]:
             continue
         image = item.get("tiny_image")
         games.append(
-            GameOut(steam_app_id=app_id, name=name, image_url=image if isinstance(image, str) else None)
+            GameOut(
+                steam_app_id=app_id, name=name, image_url=image if isinstance(image, str) else None
+            )
         )
         if len(games) >= limit:
             break
     return games
+
 
 async def get_game(app_id: int) -> GameOut | None:
     """Look up a single app. Returns None if Steam does not know it or it is not a game."""
@@ -55,4 +62,6 @@ async def get_game(app_id: int) -> GameOut | None:
     if not isinstance(name, str):
         return None
     image = data.get("header_image")
-    return GameOut(steam_app_id=app_id, name=name, image_url=image if isinstance(image, str) else None)
+    return GameOut(
+        steam_app_id=app_id, name=name, image_url=image if isinstance(image, str) else None
+    )

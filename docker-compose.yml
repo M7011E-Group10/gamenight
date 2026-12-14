@@ -29,6 +29,7 @@ services:
       - ./backend/game-night-service:/app
     environment:
       SERVICE_NAME: game-night-service
+      KEYCLOAK_ISSUER: http://localhost:9090/realms/gamenight
       API_PREFIX: /api/nights
       DATABASE_URL: postgresql+asyncpg://elias:jahlmar@postgres:5432/gamenight
       DB_SCHEMA: nights
@@ -44,6 +45,7 @@ services:
       - ./backend/nomination-service/alembic:/app/alembic
     environment:
       SERVICE_NAME: nomination-service
+      KEYCLOAK_ISSUER: http://localhost:9090/realms/gamenight
       API_PREFIX: /api/nominations
       DATABASE_URL: postgresql+asyncpg://elias:jahlmar@postgres:5432/gamenight
       DB_SCHEMA: nominations
@@ -69,6 +71,7 @@ services:
       - ./backend/voting-service/alembic:/app/alembic
     environment:
       SERVICE_NAME: voting-service
+      KEYCLOAK_ISSUER: http://localhost:9090/realms/gamenight
       API_PREFIX: /api/votes
       DATABASE_URL: postgresql+asyncpg://elias:jahlmar@postgres:5432/gamenight
       DB_SCHEMA: votes
@@ -94,6 +97,7 @@ services:
       - ./backend/live-update-service/app:/app/app
     environment:
       SERVICE_NAME: live-update-service
+      KEYCLOAK_ISSUER: http://localhost:9090/realms/gamenight
       API_PREFIX: /api/live
       KEYCLOAK_URL: http://keycloak:8080
       KEYCLOAK_ISSUER: ${GAMENIGHT_KEYCLOAK_ISSUER:-http://localhost:9090/realms/gamenight}
@@ -152,7 +156,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
       interval: 15s
-      timeout: 10s
+      timeout: 5s
       retries: 20
 
   nginx:

@@ -13,8 +13,10 @@ from app.schemas import LiveEvent
 logger = logging.getLogger(__name__)
 _QUEUE_SIZE = 100
 
+
 class StreamLimitExceeded(Exception):
     pass
+
 
 class Subscription:
     """A registered stream. A None item on the queue signals service shutdown."""
@@ -33,6 +35,7 @@ class Subscription:
 
     def close(self) -> None:
         self._hub._remove(self)
+
 
 class EventHub:
     def __init__(
@@ -63,8 +66,7 @@ class EventHub:
         if len(self._subscriptions) >= self._max_total:
             raise StreamLimitExceeded("Too many open streams")
         if user_id is not None and (
-            sum(1 for sub in self._subscriptions if sub.user_id == user_id)
-            >= self._max_per_user
+            sum(1 for sub in self._subscriptions if sub.user_id == user_id) >= self._max_per_user
         ):
             raise StreamLimitExceeded("Too many open streams for this user")
 
@@ -132,6 +134,7 @@ class EventHub:
                 ]
         # The id is unknown (e.g. evicted or service restarted): nothing to replay.
         return []
+
 
 class RabbitEventConsumer:
     def __init__(self, hub: EventHub) -> None:
