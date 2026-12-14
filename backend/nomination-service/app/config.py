@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     service_name: str = "nomination-service"
     api_prefix: str = "/api/nominations"
-    database_url: str = "postgresql+asyncpg://elias:jahlmar@postgres:5432/gamenight"
+    database_url: str | None = None
     db_schema: str = "nominations"
     # Run Alembic migrations on startup. Disable if migrations are run separately.
     run_migrations: bool = True

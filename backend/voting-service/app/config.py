@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings
 class Settings(BaseSettings):
     service_name: str = "voting-service"
     api_prefix: str = "/api/votes"
-    database_url: str = "postgresql+asyncpg://elias:jahlmar@postgres:5432/gamenight"
+    database_url: str | None = None
     db_schema: str = "votes"
     run_migrations: bool = True
     keycloak_url: str = "http://keycloak:8080"
@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     keycloak_issuer: str | None = None
     keycloak_audience: str | None = None
     required_roles: str = "host,member"
-    rabbitmq_url: str = "amqp://ablin:janqvist@rabbitmq:5672/"
+    rabbitmq_url: str | None = None
     rabbitmq_exchange: str = "gamenight.events"
     rabbitmq_connect_attempts: int = 10
     rabbitmq_connect_max_delay_seconds: float = 10.0

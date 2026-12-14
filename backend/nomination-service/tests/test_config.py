@@ -18,7 +18,7 @@ def test_defaults(monkeypatch):
     s = Settings()
     assert s.service_name == "nomination-service"
     assert s.api_prefix == "/api/nominations"
-    assert s.database_url == "postgresql+asyncpg://elias:jahlmar@postgres:5432/gamenight"
+    assert s.database_url is None
     assert s.db_schema == "nominations"
     assert s.run_migrations is True
     assert s.keycloak_url == "http://keycloak:8080"

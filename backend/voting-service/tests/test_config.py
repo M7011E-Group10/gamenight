@@ -19,7 +19,7 @@ def test_defaults(monkeypatch):
     s = Settings()
     assert s.service_name == "voting-service"
     assert s.api_prefix == "/api/votes"
-    assert s.database_url == "postgresql+asyncpg://elias:jahlmar@postgres:5432/gamenight"
+    assert s.database_url is None
     assert s.db_schema == "votes"
     assert s.run_migrations is True
     assert s.keycloak_url == "http://keycloak:8080"
@@ -27,7 +27,7 @@ def test_defaults(monkeypatch):
     assert s.keycloak_issuer is None
     assert s.keycloak_audience is None
     assert s.required_roles == "host,member"
-    assert s.rabbitmq_url == "amqp://ablin:janqvist@rabbitmq:5672/"
+    assert s.rabbitmq_url is None
     assert s.rabbitmq_exchange == "gamenight.events"
     assert s.rabbitmq_connect_attempts == 10
     assert s.rabbitmq_connect_max_delay_seconds == 10.0
