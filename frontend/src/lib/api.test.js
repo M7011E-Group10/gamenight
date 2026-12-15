@@ -72,6 +72,25 @@ describe('GameNight API client', () => {
     expect(dashboard.myVote).toBeNull()
   })
 
+  it('selects the newest night when no night id is configured', async () => {
+    vi.stubEnv('VITE_NIGHT_ID', '')
+    const fetchMock = vi.mocked(fetch)
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse([
+        { id: 'latest-night', date: '2099-12-12T19:00:00Z' },
+      ]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse({ total_votes: 0, candidates: [] }))
+      .mockResolvedValueOnce(jsonResponse({}, 404))
+
+    const { loadDashboard } = await import('./api.js')
+    const dashboard = await loadDashboard()
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/nights')
+    expect(dashboard.night.id).toBe('latest-night')
+    expect(fetchMock.mock.calls[1][0]).toContain('night_id=latest-night')
+  })
+
   it('casts a vote with the backend request shape', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({
       nomination_id: 'nomination-2',

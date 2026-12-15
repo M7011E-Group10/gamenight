@@ -1,8 +1,36 @@
+import asyncio
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
 from fastapi import APIRouter, FastAPI
+
 from app.config import settings
+from app.database import engine
 from app.routers import nights
 
-app = FastAPI(title=settings.service_name)
+_SERVICE_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _run_migrations() -> None:
+    config = Config(str(_SERVICE_ROOT / "alembic.ini"))
+    config.set_main_option("script_location", str(_SERVICE_ROOT / "alembic"))
+    config.attributes["configure_logging"] = False
+    command.upgrade(config, "head")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if settings.run_migrations:
+        await asyncio.to_thread(_run_migrations)
+    try:
+        yield
+    finally:
+        await engine.dispose()
+
+
+app = FastAPI(title=settings.service_name, lifespan=lifespan)
 router = APIRouter(prefix=settings.api_prefix)
 
 

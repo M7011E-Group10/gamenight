@@ -1,0 +1,1 @@
+window.__GAMENIGHT_CONFIG__ = window.__GAMENIGHT_CONFIG__ || {}
