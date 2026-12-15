@@ -1,7 +1,7 @@
 import { getAccessToken } from './auth.js'
 
 const apiBase = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
-const nightId = import.meta.env.VITE_NIGHT_ID
+const nightId = window.__GAMENIGHT_CONFIG__?.nightId || import.meta.env.VITE_NIGHT_ID
 
 function authHeaders() {
   const token = getAccessToken()
@@ -35,24 +35,29 @@ function nextFriday() {
   return date
 }
 
-function configuredNight() {
-  if (!nightId) {
-    throw new Error('VITE_NIGHT_ID saknas. Ange id:t för den aktiva game night-sessionen.')
+function configuredNight(gameNight = null) {
+  const selectedId = nightId || gameNight?.id
+  if (!selectedId) {
+    throw new Error('Det finns ingen aktiv game night att visa.')
   }
-  const votingClosesAt = nextFriday()
+  const eventDate = gameNight?.date ? new Date(gameNight.date) : nextFriday()
+  const votingClosesAt = new Date(eventDate.getTime() - 60 * 60 * 1000)
   return {
-    id: nightId,
+    id: selectedId,
     displayDate: new Intl.DateTimeFormat('sv-SE', {
       weekday: 'long',
       day: 'numeric',
       month: 'short',
-    }).format(votingClosesAt),
+    }).format(eventDate),
     votingClosesAt: votingClosesAt.toISOString(),
   }
 }
 
 export async function loadDashboard() {
-  const night = configuredNight()
+  const gameNight = nightId
+    ? null
+    : (await request('/api/nights'))[0] || null
+  const night = configuredNight(gameNight)
   const [nominations, tally, myVote] = await Promise.all([
     request(`/api/nominations?night_id=${encodeURIComponent(night.id)}`),
     request(`/api/votes?night_id=${encodeURIComponent(night.id)}`),

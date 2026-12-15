@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     api_prefix: str = "/api"
     database_url: str | None = None
     db_schema: str | None = None
+    run_migrations: bool = True
     keycloak_url: str = "http://keycloak:8080/auth"
     keycloak_realm: str = "gamenight"
     # Optional override for the token issuer claim (host-side URL), e.g.

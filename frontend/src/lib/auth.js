@@ -1,6 +1,14 @@
-const clientId = import.meta.env.VITE_KEYCLOAK_CLIENT_ID || 'gamenight-api'
-const realm = import.meta.env.VITE_KEYCLOAK_REALM || 'gamenight'
+const runtimeConfig = window.__GAMENIGHT_CONFIG__ || {}
+const clientId =
+  runtimeConfig.keycloakClientId ||
+  import.meta.env.VITE_KEYCLOAK_CLIENT_ID ||
+  'gamenight-api'
+const realm =
+  runtimeConfig.keycloakRealm ||
+  import.meta.env.VITE_KEYCLOAK_REALM ||
+  'gamenight'
 const keycloakUrl = (
+  runtimeConfig.keycloakUrl ||
   import.meta.env.VITE_KEYCLOAK_URL ||
   `${window.location.protocol}//${window.location.hostname}:9090`
 ).replace(/\/$/, '')

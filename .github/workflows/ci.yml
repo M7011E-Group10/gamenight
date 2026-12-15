@@ -152,8 +152,7 @@ jobs:
           path: backend/${{ matrix.service }}/htmlcov
 
   # ---------------------------------------------------------------------------
-  # 3. Frontend: lint + make sure it builds. Add `npm test` here once the
-  #    frontend tests exist.
+  # 3. Frontend: lint, test and build.
   # ---------------------------------------------------------------------------
   frontend:
     name: Frontend lint & build
@@ -170,9 +169,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
-      # TODO: enable when frontend tests exist
-      # - run: npm test -- --coverage
 
   # ---------------------------------------------------------------------------
   # 4. One single "gate" job. Branch protection only needs to require THIS
