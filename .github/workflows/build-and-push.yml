@@ -37,13 +37,18 @@ jobs:
         with:
           context: ${{ matrix.context }}
           platforms: linux/amd64
+          provenance: false
+          sbom: false
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:latest
             ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:latest-amd64
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:amd64-v2
       - name: Verify published image architecture
         run: |
           image="${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:${{ github.sha }}"
-          docker pull --platform linux/amd64 "$image"
-          test "$(docker image inspect "$image" --format '{{.Architecture}}')" = "amd64"
+          docker buildx imagetools inspect "$image"
+          inspect="$(docker buildx imagetools inspect "$image")"
+          echo "$inspect" | grep -E 'Platform:.*linux/amd64'
+          test "$(echo "$inspect" | grep -c 'linux/arm64')" -eq 0
