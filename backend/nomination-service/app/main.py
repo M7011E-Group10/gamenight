@@ -13,6 +13,7 @@ from app.database import engine
 from app.events import RabbitEventPublisher
 from app.routers.nominations import router as nominations_router
 
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 _SERVICE_ROOT = Path(__file__).resolve().parent.parent
 
@@ -26,12 +27,16 @@ def _run_migrations() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if settings.run_migrations:
-        # Alembic's env.py runs its own event loop, so keep it off ours.
-        await asyncio.to_thread(_run_migrations)
-    publisher = RabbitEventPublisher()
-    await publisher.start()
-    app.state.event_publisher = publisher
+    try:
+        if settings.run_migrations:
+            # Alembic's env.py runs its own event loop, so keep it off ours.
+            await asyncio.to_thread(_run_migrations)
+        publisher = RabbitEventPublisher()
+        await publisher.start()
+        app.state.event_publisher = publisher
+    except Exception:
+        logger.exception("Startup failed")
+        raise
     try:
         yield
     finally:
