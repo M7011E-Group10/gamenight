@@ -33,10 +33,17 @@ jobs:
           username: ${{ secrets.GHCR_USERNAME }}
           password: ${{ secrets.GHCR_PAT }}
       - uses: docker/build-push-action@v6
+        id: build
         with:
           context: ${{ matrix.context }}
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:${{ github.sha }}
             ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:latest
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:latest-amd64
+      - name: Verify published image architecture
+        run: |
+          image="${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:${{ github.sha }}"
+          docker pull --platform linux/amd64 "$image"
+          test "$(docker image inspect "$image" --format '{{.Architecture}}')" = "amd64"
