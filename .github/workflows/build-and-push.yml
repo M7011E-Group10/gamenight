@@ -46,8 +46,14 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:latest
             ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:latest-amd64
             ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:amd64-v2
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:amd64-v3
       - name: Verify published image architecture
         run: |
           image="${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:${{ github.sha }}"
           docker pull --platform linux/amd64 "$image"
           test "$(docker image inspect "$image" --format '{{.Architecture}}')" = "amd64"
+          if [ "${{ matrix.name }}" = "frontend" ]; then
+            docker run --rm --entrypoint /bin/sh "$image" -c 'nginx -v'
+          else
+            docker run --rm --entrypoint /usr/local/bin/python3.12 "$image" -V
+          fi
