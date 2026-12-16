@@ -12,6 +12,7 @@ jobs:
   images:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: frontend
@@ -48,7 +49,5 @@ jobs:
       - name: Verify published image architecture
         run: |
           image="${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:${{ github.sha }}"
-          docker buildx imagetools inspect "$image"
-          inspect="$(docker buildx imagetools inspect "$image")"
-          echo "$inspect" | grep -E 'Platform:.*linux/amd64'
-          test "$(echo "$inspect" | grep -c 'linux/arm64')" -eq 0
+          docker pull --platform linux/amd64 "$image"
+          test "$(docker image inspect "$image" --format '{{.Architecture}}')" = "amd64"
