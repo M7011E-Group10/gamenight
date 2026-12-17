@@ -13,7 +13,6 @@ from app.database import engine
 from app.events import NominationConsumer, RabbitEventPublisher
 from app.routers.votes import router as votes_router
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 _SERVICE_ROOT = Path(__file__).resolve().parent.parent
 
@@ -27,25 +26,16 @@ def _run_migrations() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.run_migrations:
+        await asyncio.to_thread(_run_migrations)
+    publisher = RabbitEventPublisher()
+    consumer = NominationConsumer()
     try:
-        if settings.run_migrations:
-            await asyncio.to_thread(_run_migrations)
-        publisher = RabbitEventPublisher()
-        consumer = NominationConsumer()
-    except Exception:
-        logger.exception("Startup failed")
-        raise
-    try:
-        # Startup failures here still fall through to the cleanup below.
-        try:
-            await publisher.start()
-            app.state.event_publisher = publisher
-            # After migrations: the consumer writes to available_games.
-            await consumer.start()
-            app.state.nomination_consumer = consumer
-        except Exception:
-            logger.exception("Startup failed")
-            raise
+        await publisher.start()
+        app.state.event_publisher = publisher
+        # After migrations: the consumer writes to available_games.
+        await consumer.start()
+        app.state.nomination_consumer = consumer
         yield
     finally:
         await consumer.stop()

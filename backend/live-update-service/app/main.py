@@ -1,4 +1,3 @@
-import logging
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
@@ -7,21 +6,14 @@ from app.config import settings
 from app.events import EventHub, RabbitEventConsumer
 from app.routers.live import router as live_router
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    try:
-        hub = EventHub()
-        consumer = RabbitEventConsumer(hub)
-        await consumer.start()
-        app.state.event_hub = hub
-        app.state.rabbit_consumer = consumer
-    except Exception:
-        logger.exception("Startup failed")
-        raise
+    hub = EventHub()
+    consumer = RabbitEventConsumer(hub)
+    await consumer.start()
+    app.state.event_hub = hub
+    app.state.rabbit_consumer = consumer
     try:
         yield
     finally:

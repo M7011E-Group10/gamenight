@@ -1,5 +1,4 @@
 import asyncio
-import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -11,8 +10,6 @@ from app.config import settings
 from app.database import engine
 from app.routers import nights
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
 _SERVICE_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -25,12 +22,8 @@ def _run_migrations() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    try:
-        if settings.run_migrations:
-            await asyncio.to_thread(_run_migrations)
-    except Exception:
-        logger.exception("Startup failed")
-        raise
+    if settings.run_migrations:
+        await asyncio.to_thread(_run_migrations)
     try:
         yield
     finally:
