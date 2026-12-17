@@ -43,10 +43,6 @@ jobs:
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:${{ github.sha }}
-            ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:latest
-            ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:latest-amd64
-            ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:amd64-v2
-            ${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:amd64-v3
       - name: Verify published image architecture
         run: |
           image="${{ env.REGISTRY }}/${{ env.OWNER }}/gamenight-${{ matrix.name }}:${{ github.sha }}"
@@ -57,3 +53,38 @@ jobs:
           else
             docker run --rm --entrypoint /usr/local/bin/python3.12 "$image" -V
           fi
+
+  # After ALL images are pushed, bump the tag in the gitops repo so Argo CD
+  # deploys this commit. Requires a GITOPS_TOKEN secret (PAT with
+  # Contents: read & write on M7011E-Group10/gitops).
+  update-gitops:
+    needs: images
+    runs-on: ubuntu-latest
+    # Never let two bumps race each other.
+    concurrency:
+      group: update-gitops
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: M7011E-Group10/gitops
+          token: ${{ secrets.GITOPS_TOKEN }}
+          path: gitops
+      - name: Set image tag to ${{ github.sha }}
+        working-directory: gitops
+        env:
+          TAG: ${{ github.sha }}
+        run: |
+          yq -i '.image.tag = strenv(TAG)' environments/dev/gamenight-values.yaml
+          if git diff --quiet; then
+            echo "Tag already up to date"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -am "gamenight-dev: deploy ${TAG::7}" \
+            -m "From ${{ github.server_url }}/${{ github.repository }}/commit/${TAG}"
+          for i in 1 2 3; do
+            git push && exit 0
+            git pull --rebase
+          done
+          exit 1
