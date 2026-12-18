@@ -7,8 +7,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN adduser -S -D -H appuser
-USER appuser
+RUN addgroup -S -g 10001 appuser && adduser -S -D -H -u 10001 -G appuser appuser
+USER 10001:10001
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=30s \
