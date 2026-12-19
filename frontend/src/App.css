@@ -19,6 +19,8 @@
 .sidebar-event p, .sidebar-footer span:not(.avatar) { margin-top: 2px; color: #777; font-size: 11px; }
 .sidebar-footer { display: flex; align-items: center; gap: 9px; padding-top: 14px; border-top: 1px solid var(--line); }
 .sidebar-footer > div { display: flex; flex-direction: column; }
+.logout-button { margin-left: auto; padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: #666; font-size: 9px; cursor: pointer; }
+.selected-night-label { margin-top: 3px; color: #777; font-size: 10px; }
 .sidebar-more { margin-left: auto; }
 .avatar { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--avatar-color); color: #35402d; font-size: 10px; font-weight: 700; }
 
@@ -152,6 +154,13 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 3px; backg
 .form-field { display: grid; gap: 5px; margin-top: 15px; color: #555; font-size: 11px; font-weight: 700; }
 .form-field input { min-height: 40px; padding: 0 10px; border: 1px solid #bbb; border-radius: 4px; font: inherit; font-weight: 400; }
 .modal form .button, .modal .button[type="submit"] { margin-top: 18px; }
+.date-list { display: grid; gap: 9px; }
+.date-option { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 5px; background: #fff; text-align: left; cursor: pointer; }
+.date-option:hover, .date-option.is-selected { border-color: #9fb979; background: #eef4e1; }
+.date-option span:nth-child(2) { display: flex; flex: 1; flex-direction: column; }
+.date-option strong { font-size: 12px; }
+.date-option small { margin-top: 3px; color: #777; font-size: 10px; }
+.date-selected { color: #5d7837; font-size: 9px; font-weight: 700; }
 
 @media (max-width: 1000px) {
   .app-shell { grid-template-columns: 180px 1fr; }

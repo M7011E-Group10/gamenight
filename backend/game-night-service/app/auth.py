@@ -7,7 +7,7 @@ PyJWT fetches and caches the signing keys; per-token key lookup is in-memory.
 import logging
 
 import jwt
-from fastapi import Depends, Header, HTTPException
+from fastapi import Header, HTTPException
 from jwt import PyJWKClient
 
 from app.config import settings
@@ -68,11 +68,3 @@ async def get_current_user(authorization: str | None = Header(default=None)) -> 
             headers={"WWW-Authenticate": "Bearer"},
         )
     return payload
-
-
-async def get_host_user(user: dict = Depends(get_current_user)) -> dict:
-    realm_access = user.get("realm_access")
-    roles = realm_access.get("roles") if isinstance(realm_access, dict) else None
-    if not isinstance(roles, list) or "host" not in roles:
-        raise HTTPException(status_code=403, detail="Host role required")
-    return user
