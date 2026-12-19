@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     rabbitmq_nominations_queue: str = "voting-service.nominations"
     nomination_service_url: str = "http://nomination-service:8000"
     nomination_timeout_seconds: float = 5.0
+    validate_nomination_fallback: bool = False
 
     @property
     def allowed_roles(self) -> frozenset[str]:

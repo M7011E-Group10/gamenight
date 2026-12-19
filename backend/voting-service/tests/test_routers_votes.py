@@ -245,6 +245,7 @@ async def test_voter_comes_from_token_subject():
 
 
 async def test_missing_read_model_entry_is_verified_against_nomination_service(monkeypatch):
+    monkeypatch.setattr(votes.settings, "validate_nomination_fallback", True)
     db = FakeSession(available=set())
     monkeypatch.setattr(
         votes,

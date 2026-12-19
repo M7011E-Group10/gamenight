@@ -43,6 +43,12 @@ async def _require_available_game(
     if found is not None:
         return
 
+    if not settings.validate_nomination_fallback:
+        raise HTTPException(
+            status_code=404,
+            detail="Nomination not found for this game night",
+        )
+
     nominations = await _fetch_nominations(night_id, request)
 
     if not any(
