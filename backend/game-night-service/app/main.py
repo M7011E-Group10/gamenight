@@ -42,15 +42,19 @@ async def healthz():
         async with engine.connect() as connection:
             table_exists = await connection.scalar(
                 text(
-                    "SELECT to_regclass(:table_name) IS NOT NULL "
-                    "AND has_table_privilege(current_user, :table_name, 'SELECT')"
+                    "SELECT EXISTS ("
+                    "SELECT 1 FROM information_schema.tables "
+                    "WHERE table_schema = :schema_name AND table_name = 'game_nights'"
+                    ")"
                 ),
-                {"table_name": f"{settings.db_schema}.game_nights"},
+                {"schema_name": settings.db_schema},
             )
         if not table_exists:
             raise HTTPException(status_code=503, detail="game_nights table is unavailable")
         async with engine.connect() as connection:
-            await connection.execute(text("SELECT 1 FROM game_nights LIMIT 1"))
+            await connection.execute(
+                text(f'SELECT 1 FROM "{settings.db_schema}".game_nights LIMIT 1')
+            )
     except HTTPException:
         raise
     except Exception as exc:

@@ -5,6 +5,8 @@ from sqlalchemy import DateTime, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from app.config import settings
+
 
 class Base(DeclarativeBase):
     pass
@@ -12,6 +14,7 @@ class Base(DeclarativeBase):
 
 class GameNight(Base):
     __tablename__ = "game_nights"
+    __table_args__ = {"schema": settings.db_schema}
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     title: Mapped[str] = mapped_column(String(200))

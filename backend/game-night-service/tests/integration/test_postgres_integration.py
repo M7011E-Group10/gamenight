@@ -8,12 +8,14 @@ import uuid
 from datetime import datetime, timezone
 
 
-async def test_migration_creates_schema_matching_model_metadata(integration_engine):
+async def test_migration_creates_schema_matching_model_metadata(
+    integration_engine, migrated_schema
+):
     """`alembic upgrade head` built the throwaway schema; verify version + shape."""
     from sqlalchemy import inspect as sa_inspect
     from sqlalchemy import text
 
-    from app.models import Base
+    from app.models import Base, GameNight
 
     expected_revision = "0003"
 
@@ -27,14 +29,17 @@ async def test_migration_creates_schema_matching_model_metadata(integration_engi
             inspector = sa_inspect(sync_conn)
             return (
                 inspector.get_table_names(),
-                {column["name"]: column for column in inspector.get_columns("game_nights")},
-                inspector.get_pk_constraint("game_nights"),
+                {
+                    column["name"]: column
+                    for column in inspector.get_columns("game_nights", schema=migrated_schema)
+                },
+                inspector.get_pk_constraint("game_nights", schema=migrated_schema),
             )
 
         tables, migrated, pk = await conn.run_sync(_reflect)
         assert "game_nights" in tables
 
-        model_columns = Base.metadata.tables["game_nights"].columns
+        model_columns = Base.metadata.tables[GameNight.__table__.key].columns
         # No missing or extra columns, and nullability matches the ORM model.
         assert set(migrated) == set(model_columns.keys())
         for name, column in model_columns.items():
