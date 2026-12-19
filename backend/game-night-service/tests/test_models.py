@@ -3,7 +3,7 @@ from app.models import Base, GameNight
 
 def test_tablename_and_registry():
     assert GameNight.__tablename__ == "game_nights"
-    assert "game_nights" in Base.metadata.tables
+    assert f"{GameNight.__table__.schema}.game_nights" in Base.metadata.tables
 
 
 def test_instantiation_before_flush_has_no_defaults_applied():
