@@ -48,7 +48,7 @@ def _db_url() -> str:
 
 
 def _schema() -> str:
-    return os.environ.get("INTEGRATION_DB_SCHEMA", "nights_test")
+    return os.environ.get("INTEGRATION_DB_SCHEMA", os.environ.get("DB_SCHEMA", "nights"))
 
 
 def _raw_dsn() -> str:
