@@ -2,12 +2,14 @@ import logging
 import uuid
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_member
+from app.config import settings
 from app.database import get_session
 from app.events import RabbitEventPublisher
 from app.models import AvailableGame, Vote
@@ -28,7 +30,7 @@ def _user_id(claims: dict[str, Any]) -> str:
 
 
 async def _require_available_game(
-    session: AsyncSession, nomination_id: uuid.UUID, night_id: str
+    request: Request, session: AsyncSession, nomination_id: uuid.UUID, night_id: str
 ) -> None:
     # available_games is kept in sync from nomination-service's events, so no
     # call to nomination-service is needed here.
@@ -38,11 +40,69 @@ async def _require_available_game(
             AvailableGame.night_id == night_id,
         )
     )
-    if found is None:
+    if found is not None:
+        return
+
+    nominations = await _fetch_nominations(night_id, request)
+
+    if not any(
+        item.get("id") == str(nomination_id)
+        for item in nominations
+        if isinstance(item, dict)
+    ):
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=404,
             detail="Nomination not found for this game night",
         )
+
+    session.add(
+        AvailableGame(
+            nomination_id=nomination_id,
+            night_id=night_id,
+            steam_app_id=None,
+            game_name=None,
+        )
+    )
+    await session.commit()
+
+
+async def _fetch_nominations(
+    night_id: str, request: Request
+) -> list[dict[str, Any]]:
+    authorization = request.headers.get("Authorization")
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Missing authorization header")
+    try:
+        async with httpx.AsyncClient(timeout=settings.nomination_timeout_seconds) as client:
+            response = await client.get(
+                f"{settings.nomination_service_url.rstrip('/')}/api/nominations",
+                params={"night_id": night_id},
+                headers={"Authorization": authorization},
+            )
+            response.raise_for_status()
+            nominations = response.json()
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code in (401, 403):
+            raise HTTPException(
+                status_code=exc.response.status_code,
+                detail="Nomination service rejected the access token",
+            ) from exc
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Nomination service is unavailable",
+        ) from exc
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Nomination service is unavailable",
+        ) from exc
+
+    if not isinstance(nominations, list):
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Nomination service returned an invalid response",
+        )
+    return nominations
 
 
 async def _tally(session: AsyncSession, night_id: str) -> VoteTally:
@@ -122,7 +182,7 @@ async def cast_vote(
     claims: dict[str, Any] = Depends(require_member),
 ) -> Vote:
     voter_id = _user_id(claims)
-    await _require_available_game(session, body.nomination_id, body.night_id)
+    await _require_available_game(request, session, body.nomination_id, body.night_id)
 
     previous = await session.scalar(
         select(Vote).where(Vote.night_id == body.night_id, Vote.voter_id == voter_id)

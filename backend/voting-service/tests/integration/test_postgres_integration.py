@@ -40,7 +40,7 @@ async def test_migration_creates_schema_matching_model_metadata(integration_engi
     from sqlalchemy import inspect as sa_inspect
     from sqlalchemy import text
 
-    expected_revision = "0002"  # alembic/versions/0002_create_available_games.py
+    expected_revision = "0003"
     model_table = Vote.__table__
 
     async with integration_engine.connect() as conn:

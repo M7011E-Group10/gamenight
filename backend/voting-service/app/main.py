@@ -58,7 +58,18 @@ async def healthz(request: Request) -> dict[str, str]:
         raise HTTPException(status_code=503, detail="RabbitMQ consumer is not connected")
     try:
         async with engine.connect() as connection:
-            await connection.execute(text("SELECT 1"))
+            missing_tables = await connection.scalars(
+                text(
+                    "SELECT expected.name "
+                    "FROM (VALUES ('votes'), ('available_games')) AS expected(name) "
+                    "WHERE to_regclass(:schema_name || '.' || expected.name) IS NULL"
+                ),
+                {"schema_name": settings.db_schema},
+            )
+            if list(missing_tables):
+                raise HTTPException(status_code=503, detail="Voting tables are unavailable")
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Database is unavailable") from exc
     return {"status": "ok", "service": settings.service_name}
