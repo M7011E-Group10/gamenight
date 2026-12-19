@@ -112,3 +112,12 @@ async def test_verification_error_returns_503(monkeypatch):
     with pytest.raises(HTTPException) as ei:
         await auth.get_current_user(authorization="Bearer garbage.token.here")
     assert ei.value.status_code == 503
+
+
+async def test_host_role_required():
+    with pytest.raises(HTTPException) as ei:
+        await auth.get_host_user({"realm_access": {"roles": ["member"]}})
+    assert ei.value.status_code == 403
+
+    host = {"realm_access": {"roles": ["member", "host"]}}
+    assert await auth.get_host_user(host) is host

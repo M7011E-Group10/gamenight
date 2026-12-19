@@ -40,7 +40,7 @@ async def healthz():
     return {"status": "ok", "service": settings.service_name}
 
 
-@router.get("")
+@router.get("/info")
 async def root():
     return {
         "service": settings.service_name,
@@ -49,7 +49,5 @@ async def root():
     }
 
 
-# Register the plain prefix router BEFORE nights.router so exact paths like
-# /api/nights/healthz and /api/nights are not captured by /api/nights/{night_id}.
 app.include_router(router)
 app.include_router(nights.router, prefix=settings.api_prefix)

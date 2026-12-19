@@ -30,7 +30,7 @@ async def test_health_endpoints():
 
 async def test_root_info_endpoint():
     async with await _client() as client:
-        r = await client.get("/api/nights")
+        r = await client.get("/api/nights/info")
         assert r.status_code == 200
         body = r.json()
         assert body["service"] == "game-night-service"
@@ -39,6 +39,8 @@ async def test_root_info_endpoint():
 
 async def test_night_routes_require_auth():
     async with await _client() as client:
+        r = await client.get("/api/nights")
+        assert r.status_code == 401
         r = await client.post("/api/nights", json={"title": "t", "date": "2026-12-12T18:00:00Z"})
         assert r.status_code == 401
         r = await client.get(f"/api/nights/{uuid.uuid4()}")

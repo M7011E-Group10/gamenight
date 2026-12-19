@@ -149,6 +149,9 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 3px; backg
 .login-card > p:not(.eyebrow):not(.login-error) { margin-top: 10px; font-size: 13px; line-height: 1.6; }
 .login-card .button { margin-top: 22px; }
 .login-error { margin-top: 14px; padding: 10px; border: 1px solid #dfaaa2; border-radius: 4px; background: #fff0ed; color: #8a3426; font-size: 11px; }
+.form-field { display: grid; gap: 5px; margin-top: 15px; color: #555; font-size: 11px; font-weight: 700; }
+.form-field input { min-height: 40px; padding: 0 10px; border: 1px solid #bbb; border-radius: 4px; font: inherit; font-weight: 400; }
+.modal form .button, .modal .button[type="submit"] { margin-top: 18px; }
 
 @media (max-width: 1000px) {
   .app-shell { grid-template-columns: 180px 1fr; }

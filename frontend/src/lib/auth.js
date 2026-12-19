@@ -64,6 +64,19 @@ export function getAccessToken() {
   return window.localStorage.getItem('gamenight_access_token')
 }
 
+export function hasRealmRole(role) {
+  const token = getAccessToken()
+  if (!token) return false
+  try {
+    const payload = JSON.parse(
+      atob(token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/'))
+    )
+    return payload.realm_access?.roles?.includes(role) === true
+  } catch {
+    return false
+  }
+}
+
 export async function initializeAuth() {
   if (!initialization) {
     initialization = (async () => {

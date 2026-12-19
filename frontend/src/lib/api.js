@@ -54,9 +54,19 @@ function configuredNight(gameNight = null) {
 }
 
 export async function loadDashboard() {
-  const gameNight = nightId
-    ? null
-    : (await request('/api/nights'))[0] || null
+  let gameNight = null
+  if (!nightId) {
+    const nights = await request('/api/nights')
+    if (!Array.isArray(nights)) {
+      throw new Error('Game-night API returnerade ett oväntat svar')
+    }
+    gameNight = nights[0] || null
+    if (!gameNight) {
+      const error = new Error('Ingen game night finns ännu.')
+      error.status = 404
+      throw error
+    }
+  }
   const night = configuredNight(gameNight)
   const [nominations, tally, myVote] = await Promise.all([
     request(`/api/nominations?night_id=${encodeURIComponent(night.id)}`),
@@ -76,6 +86,18 @@ export async function loadDashboard() {
     totalVotes: tally.total_votes,
     myVote: myVote?.nomination_id || null,
   }
+}
+
+export function createGameNight({ title, date, location = '', description = '' }) {
+  return request('/api/nights', {
+    method: 'POST',
+    body: JSON.stringify({
+      title,
+      date,
+      location: location || null,
+      description: description || null,
+    }),
+  })
 }
 
 export function castVote(currentNightId, nominationId) {

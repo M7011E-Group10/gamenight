@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth import get_current_user
+from app.auth import get_current_user, get_host_user
 from app.database import get_db
 from app.events import publish_live_event
 from app.models import GameNight
@@ -14,7 +14,12 @@ from app.schemas import GameNightCreate, GameNightRead
 router = APIRouter(dependencies=[Depends(get_current_user)])
 
 
-@router.post("", response_model=GameNightRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=GameNightRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_host_user)],
+)
 async def create_game_night(payload: GameNightCreate, db: AsyncSession = Depends(get_db)):
     game_night = GameNight(**payload.model_dump())
     db.add(game_night)
