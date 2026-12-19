@@ -57,19 +57,35 @@ function configuredNight(gameNight = null) {
   }
 }
 
-export async function loadDashboard() {
+function defaultGameNight(nights) {
+  const now = Date.now()
+  return (
+    nights
+      .filter((item) => new Date(item.date).getTime() >= now)
+      .sort((left, right) => new Date(left.date) - new Date(right.date))[0] ||
+    nights[0] ||
+    null
+  )
+}
+
+export async function loadDashboard(selectedNightId = null) {
   let gameNight = null
-  if (!nightId) {
-    const nights = await request('/api/nights')
+  let nights = []
+  const requestedNightId = selectedNightId || nightId
+  if (!requestedNightId) {
+    nights = await request('/api/nights')
     if (!Array.isArray(nights)) {
       throw new Error('Game-night API returnerade ett oväntat svar')
     }
-    gameNight = nights[0] || null
+    gameNight = defaultGameNight(nights)
     if (!gameNight) {
       const error = new Error('Ingen game night finns ännu.')
       error.status = 404
       throw error
     }
+  } else {
+    gameNight = await request(`/api/nights/${encodeURIComponent(requestedNightId)}`)
+    nights = await request('/api/nights')
   }
   const night = configuredNight(gameNight)
   const [nominations, tally, myVote] = await Promise.all([
@@ -82,6 +98,7 @@ export async function loadDashboard() {
   ])
 
   return {
+    nights,
     night,
     nominations,
     votes: Object.fromEntries(
@@ -90,6 +107,10 @@ export async function loadDashboard() {
     totalVotes: tally.total_votes,
     myVote: myVote?.nomination_id || null,
   }
+}
+
+export function listGameNights() {
+  return request('/api/nights')
 }
 
 export function createGameNight({ title, date, location = '', description = '' }) {

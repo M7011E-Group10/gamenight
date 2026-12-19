@@ -7,15 +7,16 @@ import {
   connectToLiveUpdates,
   createGameNight,
   createNomination,
+  listGameNights,
   loadDashboard,
   searchGames,
 } from './lib/api.js'
-import {hasRealmRole, initializeAuth, startLogin} from './lib/auth.js'
+import {initializeAuth, logout, startLogin} from './lib/auth.js'
 
 vi.mock('./lib/auth.js', () => ({
   initializeAuth: vi.fn(),
   startLogin: vi.fn(),
-  hasRealmRole: vi.fn(),
+  logout: vi.fn(),
 }))
 
 vi.mock('./lib/api.js', () => ({
@@ -23,6 +24,7 @@ vi.mock('./lib/api.js', () => ({
   connectToLiveUpdates: vi.fn(),
   createNomination: vi.fn(),
   createGameNight: vi.fn(),
+  listGameNights: vi.fn(),
   loadDashboard: vi.fn(),
   searchGames: vi.fn(),
 }))
@@ -45,6 +47,18 @@ const nominations = [
 ]
 
 const dashboard = {
+  nights: [
+    {
+      id: 'night-1',
+      title: 'Fredagens game night',
+      date: '2099-12-12T19:00:00.000Z',
+    },
+    {
+      id: 'night-2',
+      title: 'Söndagssession',
+      date: '2099-12-14T18:00:00.000Z',
+    },
+  ],
   night: {
     id: 'night-1',
     displayDate: 'lördag 12 dec.',
@@ -65,7 +79,6 @@ describe('GameNightApp', () => {
   beforeEach(() => {
     initializeAuth.mockResolvedValue(true)
     startLogin.mockResolvedValue()
-    hasRealmRole.mockReturnValue(false)
     loadDashboard.mockResolvedValue(dashboard)
     connectToLiveUpdates.mockReturnValue(vi.fn())
     castVote.mockResolvedValue({})
@@ -77,6 +90,7 @@ describe('GameNightApp', () => {
       nominated_by_name: 'Du',
     })
     createGameNight.mockResolvedValue({})
+    listGameNights.mockResolvedValue(dashboard.nights)
     searchGames.mockResolvedValue([
       { steam_app_id: 1245620, name: 'Elden Ring' },
     ])
@@ -163,19 +177,18 @@ describe('GameNightApp', () => {
     expect(await screen.findByText('Elden Ring har nominerats.')).toBeInTheDocument()
   })
 
-  it('lets a host create the first game night', async () => {
+  it('lets a member create the first game night', async () => {
     const noNight = new Error('Ingen game night finns ännu.')
     noNight.status = 404
     loadDashboard
       .mockRejectedValueOnce(noNight)
       .mockResolvedValueOnce(dashboard)
-    hasRealmRole.mockReturnValue(true)
     const user = userEvent.setup()
 
     render(<GameNightApp />)
 
     await user.click(await screen.findByRole('button', {
-      name: 'Skapa game night',
+      name: 'Föreslå datum',
     }))
     await user.clear(screen.getByLabelText('Titel'))
     await user.type(screen.getByLabelText('Titel'), 'Spelkväll')
@@ -202,5 +215,37 @@ describe('GameNightApp', () => {
       name: 'Game Night kunde inte hämtas',
     })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Försök igen' })).toBeInTheDocument()
+  })
+
+  it('switches between existing game-night dates', async () => {
+    const secondDashboard = {
+      ...dashboard,
+      night: { ...dashboard.night, id: 'night-2' },
+      nominations: [],
+      votes: {},
+      totalVotes: 0,
+      myVote: null,
+    }
+    loadDashboard
+      .mockResolvedValueOnce(dashboard)
+      .mockResolvedValueOnce(secondDashboard)
+    const user = userEvent.setup()
+
+    render(<GameNightApp />)
+    await screen.findByRole('heading', { name: 'Redo för game night?' })
+    await user.click(screen.getByRole('button', { name: 'Schema' }))
+    await user.click(screen.getByRole('button', { name: /Söndagssession/ }))
+
+    expect(loadDashboard).toHaveBeenLastCalledWith('night-2')
+  })
+
+  it('logs out from the sidebar', async () => {
+    const user = userEvent.setup()
+    render(<GameNightApp />)
+
+    await screen.findByRole('heading', { name: 'Redo för game night?' })
+    await user.click(screen.getByRole('button', { name: 'Logga ut' }))
+
+    expect(logout).toHaveBeenCalledOnce()
   })
 })

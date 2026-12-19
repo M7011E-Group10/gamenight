@@ -5,10 +5,11 @@ import {
   connectToLiveUpdates,
   createGameNight,
   createNomination,
+  listGameNights,
   loadDashboard,
   searchGames,
 } from './lib/api.js'
-import { hasRealmRole, initializeAuth, startLogin } from './lib/auth.js'
+import { initializeAuth, logout, startLogin } from './lib/auth.js'
 
 function formatCountdown(isoDate) {
   if (!isoDate) return 'Inte satt'
@@ -115,7 +116,7 @@ function MainNavigation({ activePage, onNavigate, nominationCount, night }) {
   )
 }
 
-function GameNightHeader({ onSearch }) {
+function GameNightHeader({ onSearch, onLogout }) {
   return (
     <header className="topbar">
       <label className="search-box">
@@ -123,6 +124,7 @@ function GameNightHeader({ onSearch }) {
         <input onChange={(event) => onSearch(event.target.value)} placeholder="Sök efter spel..." />
         <kbd>⌘ K</kbd>
       </label>
+      <button className="logout-button" onClick={onLogout}>Logga ut</button>
     </header>
   )
 }
@@ -202,7 +204,7 @@ function NominationCard({ nomination, votes, totalVotes, selected, onVote, disab
   )
 }
 
-function NominationList({ nominations, votes, selectedVote, onVote, busy, search }) {
+function NominationList({ nominations, votes, selectedVote, onVote, busy, search, night }) {
   const visible = nominations.filter((nomination) =>
     nomination.game_name.toLowerCase().includes(search.toLowerCase())
   )
@@ -213,6 +215,7 @@ function NominationList({ nominations, votes, selectedVote, onVote, busy, search
         <div>
           <span className="eyebrow">Veckans nominerade</span>
           <h2>Välj kvällens spel</h2>
+          {night && <p className="selected-night-label">{night.displayDate} {night.startTime}</p>}
         </div>
         <span className="section-count">{nominations.length} spel</span>
       </div>
@@ -315,6 +318,7 @@ function GameNightDashboard({ data, votes, selectedVote, onVote, activities, bus
           onVote={onVote}
           busy={busy}
           search={search}
+          night={data.night}
         />
         <LiveActivityPanel
           activities={activities}
@@ -326,7 +330,18 @@ function GameNightDashboard({ data, votes, selectedVote, onVote, activities, bus
   )
 }
 
-function VoteAndNominationPage({ page, nominations, votes, onNominate, onVote, selectedVote, night }) {
+function VoteAndNominationPage({
+  page,
+  nominations,
+  votes,
+  onNominate,
+  onVote,
+  selectedVote,
+  night,
+  nights,
+  onCreateNight,
+  onSelectNight,
+}) {
   const pageCopy = {
     vote: {
       eyebrow: 'Din röst gör skillnad',
@@ -339,9 +354,9 @@ function VoteAndNominationPage({ page, nominations, votes, onNominate, onVote, s
       description: 'Utforska spelgängets aktuella förslag eller lägg till ett nytt.',
     },
     schedule: {
-      eyebrow: 'Kommande kvällar',
+      eyebrow: 'Välj datum först',
       title: 'Spelschema',
-      description: 'Den aktuella fasen bestämmer när du kan nominera och rösta.',
+      description: 'Välj ett datum. Därefter gäller nomineringar och röster endast för den spelkvällen.',
     },
   }
   const copy = pageCopy[page]
@@ -368,6 +383,7 @@ function VoteAndNominationPage({ page, nominations, votes, onNominate, onVote, s
           onVote={onVote}
           busy={false}
           search=""
+          night={night}
         />
       </section>
     )
@@ -381,22 +397,39 @@ function VoteAndNominationPage({ page, nominations, votes, onNominate, onVote, s
           <h1>{copy.title}</h1>
           <p>{copy.description}</p>
         </div>
+        <button className="button button--primary" onClick={onCreateNight}>
+          <GameIcon name="plus" size={18} /> Föreslå datum
+        </button>
       </div>
-      <div className="roadmap-card">
-        <NightPhase icon="sparkles" title="Nominering" meta="Öppen" active />
-        <NightPhase icon="vote" title="Röstning" meta={`Stänger ${night.displayDate} ${night.closesTime}`} />
-        <NightPhase icon="game" title="Game night" meta={`${night.displayDate} ${night.startTime}`} />
+      <div className="date-list">
+        {nights.map((item) => {
+          const date = new Date(item.date)
+          const selected = item.id === night.id
+          return (
+            <button
+              key={item.id}
+              className={`date-option ${selected ? 'is-selected' : ''}`}
+              onClick={() => onSelectNight(item.id)}
+            >
+              <GameIcon name="calendar" />
+              <span>
+                <strong>{item.title}</strong>
+                <small>
+                  {new Intl.DateTimeFormat('sv-SE', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }).format(date)}
+                </small>
+              </span>
+              {selected && <span className="date-selected">Vald</span>}
+            </button>
+          )
+        })}
       </div>
     </section>
-  )
-}
-
-function NightPhase({ icon, title, meta, active }) {
-  return (
-    <article className={`roadmap-step ${active ? 'is-active' : ''}`}>
-      <span><GameIcon name={icon} /></span>
-      <div><h3>{title}</h3><p>{meta}</p></div>
-    </article>
   )
 }
 
@@ -485,7 +518,7 @@ function KeycloakLoginPage({ error, onLogin }) {
   )
 }
 
-function NoGameNightPage({ isHost, onCreate }) {
+function NoGameNightPage({ onCreate }) {
   return (
     <main className="login-page">
       <section className="login-card">
@@ -493,15 +526,11 @@ function NoGameNightPage({ isHost, onCreate }) {
         <p className="eyebrow">Ingen aktiv game night</p>
         <h1>Skapa det första tillfället</h1>
         <p>
-          {isHost
-            ? 'Det finns inga game nights i systemet ännu. Skapa en för att öppna nominering och röstning.'
-            : 'Det finns ingen game night ännu. En host måste skapa nästa spelkväll.'}
+          Det finns inga game nights i systemet ännu. Föreslå ett datum för att öppna nominering och röstning.
         </p>
-        {isHost && (
-          <button className="button button--primary" onClick={onCreate}>
-            Skapa game night
-          </button>
-        )}
+        <button className="button button--primary" onClick={onCreate}>
+          Föreslå datum
+        </button>
       </section>
     </main>
   )
@@ -538,7 +567,7 @@ function CreateGameNightDialog({ onClose, onSubmit, busy }) {
       <form className="modal" onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
         <button type="button" className="modal-close icon-button" onClick={onClose} aria-label="Stäng">×</button>
         <p className="eyebrow">Ny spelkväll</p>
-        <h2>Skapa game night</h2>
+        <h2>Föreslå datum</h2>
         <label className="form-field">
           Titel
           <input value={title} onChange={(event) => setTitle(event.target.value)} required />
@@ -576,6 +605,7 @@ function GameNightApp() {
   })
   const [selectedVote, setSelectedVote] = useState(null)
   const [activities, setActivities] = useState([])
+  const [nights, setNights] = useState([])
   const [noGameNight, setNoGameNight] = useState(false)
   const [loadError, setLoadError] = useState('')
   const votes = useMemo(() => data.votes, [data.votes])
@@ -601,6 +631,7 @@ function GameNightApp() {
       .then((dashboard) => {
         if (!active) return
         setData(dashboard)
+        setNights(dashboard.nights)
         setLoadError('')
         setNoGameNight(false)
         setSelectedVote(dashboard.myVote || null)
@@ -658,6 +689,21 @@ function GameNightApp() {
     })
   }, [activeNightId])
 
+  async function handleSelectNight(nightIdToSelect) {
+    setLoading(true)
+    try {
+      const dashboard = await loadDashboard(nightIdToSelect)
+      setData(dashboard)
+      setSelectedVote(dashboard.myVote || null)
+      setNights(dashboard.nights)
+      setLoadError('')
+    } catch (error) {
+      setLoadError(error.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   async function handleVote(nominationId) {
     setBusy(true)
     const previous = selectedVote
@@ -711,9 +757,11 @@ function GameNightApp() {
   async function handleCreateNight(values) {
     setBusy(true)
     try {
-      await createGameNight(values)
-      const dashboard = await loadDashboard()
+      const createdNight = await createGameNight(values)
+      const updatedNights = await listGameNights()
+      const dashboard = await loadDashboard(createdNight.id || updatedNights[0]?.id)
       setData(dashboard)
+      setNights(updatedNights)
       setSelectedVote(dashboard.myVote || null)
       setNoGameNight(false)
       setCreateNightOpen(false)
@@ -750,7 +798,6 @@ function GameNightApp() {
     return (
       <>
         <NoGameNightPage
-          isHost={hasRealmRole('host')}
           onCreate={() => setCreateNightOpen(true)}
         />
         {createNightOpen && (
@@ -774,7 +821,7 @@ function GameNightApp() {
         night={data.night}
       />
       <main className="main-area">
-        <GameNightHeader onSearch={setSearch} />
+        <GameNightHeader onSearch={setSearch} onLogout={logout} />
         <div className="page-content">
           {data.night && (activePage === 'overview' ? (
             <GameNightDashboard
@@ -795,6 +842,9 @@ function GameNightApp() {
               onVote={handleVote}
               selectedVote={selectedVote}
               night={data.night}
+              nights={nights}
+              onCreateNight={() => setCreateNightOpen(true)}
+              onSelectNight={handleSelectNight}
             />
           ))}
         </div>
@@ -803,6 +853,13 @@ function GameNightApp() {
         <NominateGameDialog
           onClose={() => setModalOpen(false)}
           onSubmit={handleNomination}
+          busy={busy}
+        />
+      )}
+      {createNightOpen && data.night && (
+        <CreateGameNightDialog
+          onClose={() => setCreateNightOpen(false)}
+          onSubmit={handleCreateNight}
           busy={busy}
         />
       )}
