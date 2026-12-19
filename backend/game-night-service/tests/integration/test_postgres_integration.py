@@ -15,7 +15,7 @@ async def test_migration_creates_schema_matching_model_metadata(integration_engi
 
     from app.models import Base
 
-    expected_revision = "0002"
+    expected_revision = "0003"
 
     async with integration_engine.connect() as conn:
         version = (await conn.execute(text("SELECT version_num FROM alembic_version"))).scalar_one()

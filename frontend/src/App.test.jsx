@@ -192,4 +192,15 @@ describe('GameNightApp', () => {
       name: 'Redo för game night?',
     })).toBeInTheDocument()
   })
+
+  it('keeps backend failures visible instead of rendering an empty dashboard', async () => {
+    loadDashboard.mockRejectedValue(new Error('Begäran misslyckades (500)'))
+
+    render(<GameNightApp />)
+
+    expect(await screen.findByRole('heading', {
+      name: 'Game Night kunde inte hämtas',
+    })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Försök igen' })).toBeInTheDocument()
+  })
 })
