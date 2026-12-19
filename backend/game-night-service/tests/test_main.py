@@ -30,6 +30,9 @@ async def test_health_endpoints():
         async def scalar(self, *_args, **_kwargs):
             return True
 
+        async def execute(self, *_args, **_kwargs):
+            return None
+
     class HealthyEngine:
         def connect(self):
             return HealthyConnection()

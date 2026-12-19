@@ -507,6 +507,22 @@ function NoGameNightPage({ isHost, onCreate }) {
   )
 }
 
+function DataLoadErrorPage({ message }) {
+  return (
+    <main className="login-page">
+      <section className="login-card">
+        <span className="brand-mark"><GameIcon name="activity" size={22} /></span>
+        <p className="eyebrow">Backenddata saknas</p>
+        <h1>Game Night kunde inte hämtas</h1>
+        <p>{message}</p>
+        <button className="button button--primary" onClick={() => window.location.reload()}>
+          Försök igen
+        </button>
+      </section>
+    </main>
+  )
+}
+
 function CreateGameNightDialog({ onClose, onSubmit, busy }) {
   const [title, setTitle] = useState('Game Night')
   const [date, setDate] = useState('')
@@ -561,6 +577,7 @@ function GameNightApp() {
   const [selectedVote, setSelectedVote] = useState(null)
   const [activities, setActivities] = useState([])
   const [noGameNight, setNoGameNight] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const votes = useMemo(() => data.votes, [data.votes])
   const activeNightId = data.night?.id
 
@@ -584,6 +601,7 @@ function GameNightApp() {
       .then((dashboard) => {
         if (!active) return
         setData(dashboard)
+        setLoadError('')
         setNoGameNight(false)
         setSelectedVote(dashboard.myVote || null)
         setActivities(
@@ -605,6 +623,7 @@ function GameNightApp() {
           setAuthError('Din inloggning har upphört. Logga in igen.')
         } else {
           setNoGameNight(error.status === 404)
+          setLoadError(error.message)
           setToast(`Kunde inte hämta data: ${error.message}`)
         }
       })
@@ -721,6 +740,10 @@ function GameNightApp() {
 
   if (!authenticated) {
     return <KeycloakLoginPage error={authError} onLogin={() => startLogin().catch((error) => setAuthError(error.message))} />
+  }
+
+  if (loadError && !noGameNight && !data.night) {
+    return <DataLoadErrorPage message={loadError} />
   }
 
   if (noGameNight) {
