@@ -63,7 +63,10 @@ def _make_app(db):
     app = FastAPI()
     app.include_router(nights_router.router, prefix="/api/nights")
     app.dependency_overrides[nights_router.get_db] = lambda: db
-    app.dependency_overrides[nights_router.get_current_user] = lambda: {"sub": "u1"}
+    app.dependency_overrides[nights_router.get_current_user] = lambda: {
+        "sub": "u1",
+        "realm_access": {"roles": ["host", "member"]},
+    }
     return app
 
 
@@ -96,6 +99,20 @@ async def test_create_night_201_and_publishes_event(monkeypatch):
     assert args[0] == "game.night.created"
     assert args[1] == uuid.UUID(body["id"])
     assert args[2]["title"] == "Friday night"
+
+
+async def test_create_night_requires_host_role(monkeypatch):
+    app = _make_app(FakeDB())
+    app.dependency_overrides[nights_router.get_current_user] = lambda: {
+        "sub": "member",
+        "realm_access": {"roles": ["member"]},
+    }
+
+    async with await _client(app) as client:
+        response = await client.post("/api/nights", json=PAYLOAD)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Host role required"
 
 
 async def test_list_nights_returns_rows():

@@ -181,7 +181,10 @@ async def nights_client(clean_nights_table, integration_engine, monkeypatch):
     app = FastAPI()
     app.include_router(nights_router.router, prefix="/api/nights")
     app.dependency_overrides[nights_router.get_db] = _real_get_db
-    app.dependency_overrides[nights_router.get_current_user] = lambda: {"sub": "integration"}
+    app.dependency_overrides[nights_router.get_current_user] = lambda: {
+        "sub": "integration",
+        "realm_access": {"roles": ["host", "member"]},
+    }
 
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
