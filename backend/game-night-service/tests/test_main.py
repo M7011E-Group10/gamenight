@@ -18,14 +18,34 @@ async def _client():
 
 
 async def test_health_endpoints():
+    from app import main
+
+    class HealthyConnection:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def scalar(self, *_args, **_kwargs):
+            return True
+
+    class HealthyEngine:
+        def connect(self):
+            return HealthyConnection()
+
+    original_engine = main.engine
+    main.engine = HealthyEngine()
     async with await _client() as client:
-        r = await client.get("/healthz")
-        assert r.status_code == 200
-        assert r.json()["status"] == "ok"
-        # Prefix-scoped healthz must not be captured by /api/nights/{night_id}.
-        r = await client.get("/api/nights/healthz")
-        assert r.status_code == 200
-        assert r.json()["status"] == "ok"
+        try:
+            r = await client.get("/healthz")
+            assert r.status_code == 200
+            assert r.json()["status"] == "ok"
+            r = await client.get("/api/nights/healthz")
+            assert r.status_code == 200
+            assert r.json()["status"] == "ok"
+        finally:
+            main.engine = original_engine
 
 
 async def test_root_info_endpoint():

@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     rabbitmq_connect_max_delay_seconds: float = 10.0
     # Durable queue fed with nomination events to maintain available_games.
     rabbitmq_nominations_queue: str = "voting-service.nominations"
+    nomination_service_url: str = "http://nomination-service:8000"
+    nomination_timeout_seconds: float = 5.0
+    validate_nomination_fallback: bool = False
 
     @property
     def allowed_roles(self) -> frozenset[str]:

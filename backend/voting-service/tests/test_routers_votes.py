@@ -12,6 +12,7 @@ import itertools
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -81,6 +82,9 @@ class FakeSession:
         return [
             r for r in self.rows.values() if r["voter_id"] == voter_id and r["night_id"] == night_id
         ]
+
+    def add(self, obj):
+        self.available.add((obj.night_id, obj.nomination_id))
 
     def _load(self, row):
         obj = self.identity.get(row["id"])
@@ -240,6 +244,24 @@ async def test_voter_comes_from_token_subject():
     assert db.votes_of("u1") == []
 
 
+async def test_missing_read_model_entry_is_verified_against_nomination_service(monkeypatch):
+    monkeypatch.setattr(votes.settings, "validate_nomination_fallback", True)
+    db = FakeSession(available=set())
+    monkeypatch.setattr(
+        votes,
+        "_fetch_nominations",
+        AsyncMock(return_value=[{"id": str(GAME_A)}]),
+    )
+    app, publisher = _make_app(db)
+
+    r = await _cast(app, GAME_A)
+
+    assert r.status_code == 200
+    assert ("n1", GAME_A) in db.available
+    assert db.commits == 2
+    assert len(publisher.published) == 1
+
+
 async def test_upsert_targets_one_vote_per_voter_constraint():
     """The one-vote-per-user rule is enforced by the database: the insert must
     upsert on (night_id, voter_id) instead of adding a second row."""
@@ -351,7 +373,8 @@ async def test_votes_on_different_nights_are_independent():
 # --- POST /api/votes: rejections -------------------------------------------------
 
 
-async def test_nomination_on_other_night_404():
+async def test_nomination_on_other_night_404(monkeypatch):
+    monkeypatch.setattr(votes, "_fetch_nominations", AsyncMock(return_value=[]))
     db = FakeSession(available={("n2", GAME_A)})
     app, publisher = _make_app(db)
     r = await _cast(app, GAME_A, night_id="n1")
@@ -360,7 +383,8 @@ async def test_nomination_on_other_night_404():
     assert publisher.published == []
 
 
-async def test_nomination_not_on_this_night_404():
+async def test_nomination_not_on_this_night_404(monkeypatch):
+    monkeypatch.setattr(votes, "_fetch_nominations", AsyncMock(return_value=[]))
     db = FakeSession(available={("n1", GAME_B)})  # only B is nominated
     app, publisher = _make_app(db)
     r = await _cast(app, GAME_A)

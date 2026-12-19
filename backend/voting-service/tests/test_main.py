@@ -28,6 +28,9 @@ class _StubConnection:
     async def execute(self, *args, **kwargs):
         pass
 
+    async def scalars(self, *args, **kwargs):
+        return []
+
 
 class StubEngine:
     def __init__(self, fail=False):

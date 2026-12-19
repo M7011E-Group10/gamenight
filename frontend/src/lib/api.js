@@ -27,28 +27,32 @@ async function request(path, options = {}) {
   return response.status === 204 ? null : response.json()
 }
 
-function nextFriday() {
-  const date = new Date()
-  const daysUntilFriday = (5 - date.getDay() + 7) % 7 || 7
-  date.setDate(date.getDate() + daysUntilFriday)
-  date.setHours(18, 0, 0, 0)
-  return date
-}
-
 function configuredNight(gameNight = null) {
   const selectedId = nightId || gameNight?.id
   if (!selectedId) {
     throw new Error('Det finns ingen aktiv game night att visa.')
   }
-  const eventDate = gameNight?.date ? new Date(gameNight.date) : nextFriday()
+  const eventDate = gameNight?.date ? new Date(gameNight.date) : new Date()
+  if (Number.isNaN(eventDate.getTime())) {
+    throw new Error('Game-nightens datum är ogiltigt.')
+  }
   const votingClosesAt = new Date(eventDate.getTime() - 60 * 60 * 1000)
   return {
     id: selectedId,
+    title: gameNight?.title || 'Game Night',
     displayDate: new Intl.DateTimeFormat('sv-SE', {
       weekday: 'long',
       day: 'numeric',
       month: 'short',
     }).format(eventDate),
+    startTime: new Intl.DateTimeFormat('sv-SE', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(eventDate),
+    closesTime: new Intl.DateTimeFormat('sv-SE', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(votingClosesAt),
     votingClosesAt: votingClosesAt.toISOString(),
   }
 }

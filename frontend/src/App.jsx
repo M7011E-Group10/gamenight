@@ -64,7 +64,7 @@ function UserAvatar({ initials, color }) {
   )
 }
 
-function MainNavigation({ activePage, onNavigate, nominationCount }) {
+function MainNavigation({ activePage, onNavigate, nominationCount, night }) {
   const links = [
     ['overview', 'Översikt', 'home'],
     ['vote', 'Rösta', 'vote'],
@@ -100,7 +100,7 @@ function MainNavigation({ activePage, onNavigate, nominationCount }) {
         <span className="event-dot" />
         <div>
           <strong>Nästa game night</strong>
-          <p>Fredag 19:00</p>
+          <p>{night ? `${night.displayDate} ${night.startTime}` : 'Ingen planerad träff'}</p>
         </div>
       </div>
 
@@ -110,7 +110,6 @@ function MainNavigation({ activePage, onNavigate, nominationCount }) {
           <strong>Inloggad</strong>
           <span>GameNight-medlem</span>
         </div>
-        <button className="icon-button sidebar-more" aria-label="Profilmeny">•••</button>
       </div>
     </aside>
   )
@@ -124,12 +123,6 @@ function GameNightHeader({ onSearch }) {
         <input onChange={(event) => onSearch(event.target.value)} placeholder="Sök efter spel..." />
         <kbd>⌘ K</kbd>
       </label>
-      <div className="topbar-actions">
-        <button className="icon-button notification-button" aria-label="Notiser">
-          <GameIcon name="bell" />
-          <span />
-        </button>
-      </div>
     </header>
   )
 }
@@ -156,7 +149,7 @@ function CurrentNightBanner({ night, onVote }) {
         <p>Rösta på spelet du vill spela med gänget. Vinnaren låses när röstningen stänger.</p>
         <div className="hero-meta">
           <span><GameIcon name="calendar" size={16} /> {night.displayDate}</span>
-          <span><GameIcon name="clock" size={16} /> 19:00</span>
+          <span><GameIcon name="clock" size={16} /> {night.startTime}</span>
           <span><GameIcon name="users" size={16} /> Aktiv omröstning</span>
         </div>
         <button className="button button--lime" onClick={onVote}>
@@ -166,8 +159,8 @@ function CurrentNightBanner({ night, onVote }) {
       </div>
       <div className="night-hero__visual" aria-hidden="true">
         <GameIcon name="game" size={72} />
-        <strong>Fredag 19:00</strong>
-        <span>Veckans game night</span>
+        <strong>{night.displayDate} {night.startTime}</strong>
+        <span>{night.title}</span>
       </div>
     </section>
   )
@@ -305,14 +298,14 @@ function GameNightDashboard({ data, votes, selectedVote, onVote, activities, bus
         <div>
           <p className="date-label">{data.night.displayDate}</p>
           <h1>Redo för game night?</h1>
-          <p>Här är läget inför fredagens spelkväll.</p>
+          <p>Här är läget inför nästa spelkväll.</p>
         </div>
       </section>
       <CurrentNightBanner night={data.night} onVote={() => document.getElementById('voting')?.scrollIntoView({ behavior: 'smooth' })} />
       <section className="stats-grid" aria-label="Veckans statistik">
         <NightSummaryCard icon="sparkles" label="Nominerade spel" value={data.nominations.length} meta="Tillgängliga för röstning" />
         <NightSummaryCard icon="vote" label="Inlagda röster" value={data.totalVotes} meta="Registrerade röster" />
-        <NightSummaryCard icon="clock" label="Röstningen stänger" value={formatCountdown(data.night.votingClosesAt)} meta="Fredag 18:00" />
+        <NightSummaryCard icon="clock" label="Röstningen stänger" value={formatCountdown(data.night.votingClosesAt)} meta={data.night.closesTime} />
       </section>
       <div className="dashboard-lower">
         <NominationList
@@ -333,11 +326,11 @@ function GameNightDashboard({ data, votes, selectedVote, onVote, activities, bus
   )
 }
 
-function VoteAndNominationPage({ page, nominations, votes, onNominate, onVote, selectedVote }) {
+function VoteAndNominationPage({ page, nominations, votes, onNominate, onVote, selectedVote, night }) {
   const pageCopy = {
     vote: {
       eyebrow: 'Din röst gör skillnad',
-      title: 'Rösta på fredagens spel',
+      title: 'Rösta på nästa spel',
       description: 'Du kan byta kandidat fram till att röstningen stänger.',
     },
     nominations: {
@@ -391,8 +384,8 @@ function VoteAndNominationPage({ page, nominations, votes, onNominate, onVote, s
       </div>
       <div className="roadmap-card">
         <NightPhase icon="sparkles" title="Nominering" meta="Öppen" active />
-        <NightPhase icon="vote" title="Röstning" meta="Öppnar onsdag 18:00" />
-        <NightPhase icon="game" title="Game night" meta="Fredag 19:00" />
+        <NightPhase icon="vote" title="Röstning" meta={`Stänger ${night.displayDate} ${night.closesTime}`} />
+        <NightPhase icon="game" title="Game night" meta={`${night.displayDate} ${night.startTime}`} />
       </div>
     </section>
   )
@@ -515,7 +508,7 @@ function NoGameNightPage({ isHost, onCreate }) {
 }
 
 function CreateGameNightDialog({ onClose, onSubmit, busy }) {
-  const [title, setTitle] = useState('Fredagens Game Night')
+  const [title, setTitle] = useState('Game Night')
   const [date, setDate] = useState('')
   const [location, setLocation] = useState('')
 
@@ -755,6 +748,7 @@ function GameNightApp() {
         activePage={activePage}
         onNavigate={navigate}
         nominationCount={data.nominations.length}
+        night={data.night}
       />
       <main className="main-area">
         <GameNightHeader onSearch={setSearch} />
@@ -777,6 +771,7 @@ function GameNightApp() {
               onNominate={() => setModalOpen(true)}
               onVote={handleVote}
               selectedVote={selectedVote}
+              night={data.night}
             />
           ))}
         </div>

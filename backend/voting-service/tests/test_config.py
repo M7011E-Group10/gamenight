@@ -14,6 +14,7 @@ def test_defaults(monkeypatch):
         "RABBITMQ_URL",
         "RABBITMQ_EXCHANGE",
         "RABBITMQ_NOMINATIONS_QUEUE",
+        "VALIDATE_NOMINATION_FALLBACK",
     ):
         monkeypatch.delenv(var, raising=False)
     s = Settings()
@@ -32,6 +33,7 @@ def test_defaults(monkeypatch):
     assert s.rabbitmq_connect_attempts == 10
     assert s.rabbitmq_connect_max_delay_seconds == 10.0
     assert s.rabbitmq_nominations_queue == "voting-service.nominations"
+    assert s.validate_nomination_fallback is False
 
 
 def test_env_overrides(monkeypatch):
@@ -41,6 +43,7 @@ def test_env_overrides(monkeypatch):
     monkeypatch.setenv("RUN_MIGRATIONS", "false")
     monkeypatch.setenv("KEYCLOAK_ISSUER", "http://localhost:9090/realms/gamenight")
     monkeypatch.setenv("RABBITMQ_NOMINATIONS_QUEUE", "votes.test")
+    monkeypatch.setenv("VALIDATE_NOMINATION_FALLBACK", "true")
     s = Settings()
     assert s.service_name == "custom-service"
     assert s.db_schema == "votes_test"
@@ -48,6 +51,7 @@ def test_env_overrides(monkeypatch):
     assert s.run_migrations is False
     assert s.keycloak_issuer == "http://localhost:9090/realms/gamenight"
     assert s.rabbitmq_nominations_queue == "votes.test"
+    assert s.validate_nomination_fallback is True
 
 
 def test_allowed_roles_parsed_from_comma_separated():

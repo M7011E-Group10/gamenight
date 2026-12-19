@@ -4,7 +4,8 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException
+from sqlalchemy import text
 
 from app.config import settings
 from app.database import engine
@@ -37,6 +38,18 @@ router = APIRouter(prefix=settings.api_prefix)
 @app.get("/healthz")
 @router.get("/healthz")
 async def healthz():
+    try:
+        async with engine.connect() as connection:
+            table_exists = await connection.scalar(
+                text("SELECT to_regclass(:table_name) IS NOT NULL"),
+                {"table_name": f"{settings.db_schema}.game_nights"},
+            )
+        if not table_exists:
+            raise HTTPException(status_code=503, detail="game_nights table is unavailable")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Database is unavailable") from exc
     return {"status": "ok", "service": settings.service_name}
 
 

@@ -47,7 +47,9 @@ const nominations = [
 const dashboard = {
   night: {
     id: 'night-1',
-    displayDate: 'fredag 12 dec.',
+    displayDate: 'lördag 12 dec.',
+    startTime: '19:00',
+    closesTime: '18:00',
     votingClosesAt: '2099-12-12T18:00:00.000Z',
   },
   nominations,
@@ -176,13 +178,13 @@ describe('GameNightApp', () => {
       name: 'Skapa game night',
     }))
     await user.clear(screen.getByLabelText('Titel'))
-    await user.type(screen.getByLabelText('Titel'), 'Fredagskväll')
+    await user.type(screen.getByLabelText('Titel'), 'Spelkväll')
     await user.type(screen.getByLabelText('Datum och tid'), '2099-12-12T19:00')
     await user.type(screen.getByLabelText('Plats'), 'Discord')
     await user.click(screen.getByRole('button', { name: 'Skapa' }))
 
     expect(createGameNight).toHaveBeenCalledWith({
-      title: 'Fredagskväll',
+      title: 'Spelkväll',
       date: new Date('2099-12-12T19:00').toISOString(),
       location: 'Discord',
     })
