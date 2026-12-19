@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
-import {castVote, connectToLiveUpdates, createNomination, loadDashboard, searchGames} from './lib/api.js'
-import { initializeAuth, startLogin } from './lib/auth.js'
+import {
+  castVote,
+  connectToLiveUpdates,
+  createGameNight,
+  createNomination,
+  loadDashboard,
+  searchGames,
+} from './lib/api.js'
+import { hasRealmRole, initializeAuth, startLogin } from './lib/auth.js'
 
 function formatCountdown(isoDate) {
   if (!isoDate) return 'Inte satt'
@@ -485,6 +492,62 @@ function KeycloakLoginPage({ error, onLogin }) {
   )
 }
 
+function NoGameNightPage({ isHost, onCreate }) {
+  return (
+    <main className="login-page">
+      <section className="login-card">
+        <span className="brand-mark"><GameIcon name="calendar" size={22} /></span>
+        <p className="eyebrow">Ingen aktiv game night</p>
+        <h1>Skapa det första tillfället</h1>
+        <p>
+          {isHost
+            ? 'Det finns inga game nights i systemet ännu. Skapa en för att öppna nominering och röstning.'
+            : 'Det finns ingen game night ännu. En host måste skapa nästa spelkväll.'}
+        </p>
+        {isHost && (
+          <button className="button button--primary" onClick={onCreate}>
+            Skapa game night
+          </button>
+        )}
+      </section>
+    </main>
+  )
+}
+
+function CreateGameNightDialog({ onClose, onSubmit, busy }) {
+  const [title, setTitle] = useState('Fredagens Game Night')
+  const [date, setDate] = useState('')
+  const [location, setLocation] = useState('')
+
+  async function submit(event) {
+    event.preventDefault()
+    await onSubmit({ title, date: new Date(date).toISOString(), location })
+  }
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+      <form className="modal" onSubmit={submit} onMouseDown={(event) => event.stopPropagation()}>
+        <button type="button" className="modal-close icon-button" onClick={onClose} aria-label="Stäng">×</button>
+        <p className="eyebrow">Ny spelkväll</p>
+        <h2>Skapa game night</h2>
+        <label className="form-field">
+          Titel
+          <input value={title} onChange={(event) => setTitle(event.target.value)} required />
+        </label>
+        <label className="form-field">
+          Datum och tid
+          <input type="datetime-local" value={date} onChange={(event) => setDate(event.target.value)} required />
+        </label>
+        <label className="form-field">
+          Plats
+          <input value={location} onChange={(event) => setLocation(event.target.value)} />
+        </label>
+        <button className="button button--primary" type="submit" disabled={busy}>Skapa</button>
+      </form>
+    </div>
+  )
+}
+
 function GameNightApp() {
   const [authReady, setAuthReady] = useState(false)
   const [authenticated, setAuthenticated] = useState(false)
@@ -493,6 +556,7 @@ function GameNightApp() {
   const [activePage, setActivePage] = useState('overview')
   const [search, setSearch] = useState('')
   const [modalOpen, setModalOpen] = useState(false)
+  const [createNightOpen, setCreateNightOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState('')
   const [data, setData] = useState({
@@ -503,6 +567,7 @@ function GameNightApp() {
   })
   const [selectedVote, setSelectedVote] = useState(null)
   const [activities, setActivities] = useState([])
+  const [noGameNight, setNoGameNight] = useState(false)
   const votes = useMemo(() => data.votes, [data.votes])
   const activeNightId = data.night?.id
 
@@ -526,6 +591,7 @@ function GameNightApp() {
       .then((dashboard) => {
         if (!active) return
         setData(dashboard)
+        setNoGameNight(false)
         setSelectedVote(dashboard.myVote || null)
         setActivities(
           dashboard.nominations
@@ -545,6 +611,7 @@ function GameNightApp() {
           setAuthenticated(false)
           setAuthError('Din inloggning har upphört. Logga in igen.')
         } else {
+          setNoGameNight(error.status === 404)
           setToast(`Kunde inte hämta data: ${error.message}`)
         }
       })
@@ -629,6 +696,23 @@ function GameNightApp() {
     }
   }
 
+  async function handleCreateNight(values) {
+    setBusy(true)
+    try {
+      await createGameNight(values)
+      const dashboard = await loadDashboard()
+      setData(dashboard)
+      setSelectedVote(dashboard.myVote || null)
+      setNoGameNight(false)
+      setCreateNightOpen(false)
+      setToast('Game night har skapats.')
+    } catch (error) {
+      setToast(`Game night kunde inte skapas: ${error.message}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function navigate(page) {
     setActivePage(page)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -644,6 +728,25 @@ function GameNightApp() {
 
   if (!authenticated) {
     return <KeycloakLoginPage error={authError} onLogin={() => startLogin().catch((error) => setAuthError(error.message))} />
+  }
+
+  if (noGameNight) {
+    return (
+      <>
+        <NoGameNightPage
+          isHost={hasRealmRole('host')}
+          onCreate={() => setCreateNightOpen(true)}
+        />
+        {createNightOpen && (
+          <CreateGameNightDialog
+            onClose={() => setCreateNightOpen(false)}
+            onSubmit={handleCreateNight}
+            busy={busy}
+          />
+        )}
+        {toast && <StatusMessage message={toast} onClose={() => setToast('')} />}
+      </>
+    )
   }
 
   return (

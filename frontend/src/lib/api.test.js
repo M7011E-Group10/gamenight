@@ -91,6 +91,40 @@ describe('GameNight API client', () => {
     expect(fetchMock.mock.calls[1][0]).toContain('night_id=latest-night')
   })
 
+  it('rejects metadata responses from the nights endpoint', async () => {
+    vi.stubEnv('VITE_NIGHT_ID', '')
+    vi.mocked(fetch).mockResolvedValueOnce(
+      jsonResponse({ service: 'game-night-service', prefix: '/api/nights' })
+    )
+
+    const { loadDashboard } = await import('./api.js')
+
+    await expect(loadDashboard()).rejects.toThrow(
+      'Game-night API returnerade ett oväntat svar'
+    )
+  })
+
+  it('creates a game night with the backend request shape', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({ id: 'night-1' }, 201))
+
+    const { createGameNight } = await import('./api.js')
+    await createGameNight({
+      title: 'Friday',
+      date: '2099-12-12T19:00:00.000Z',
+      location: 'Discord',
+    })
+
+    expect(fetch).toHaveBeenCalledWith('/api/nights', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({
+        title: 'Friday',
+        date: '2099-12-12T19:00:00.000Z',
+        location: 'Discord',
+        description: null,
+      }),
+    }))
+  })
+
   it('casts a vote with the backend request shape', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(jsonResponse({
       nomination_id: 'nomination-2',

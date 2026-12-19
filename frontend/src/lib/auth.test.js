@@ -33,4 +33,16 @@ describe('Keycloak authentication', () => {
     )
     expect(fetch).not.toHaveBeenCalled()
   })
+
+  it('detects realm roles from the access token', async () => {
+    const payload = btoa(JSON.stringify({
+      realm_access: { roles: ['member', 'host'] },
+    })).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+    localStorage.setItem('gamenight_access_token', `header.${payload}.signature`)
+
+    const { hasRealmRole } = await import('./auth.js')
+
+    expect(hasRealmRole('host')).toBe(true)
+    expect(hasRealmRole('admin')).toBe(false)
+  })
 })

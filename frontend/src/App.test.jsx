@@ -2,18 +2,27 @@ import {render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 import GameNightApp from './App.jsx'
-import {castVote, connectToLiveUpdates, createNomination, loadDashboard, searchGames} from './lib/api.js'
-import {initializeAuth, startLogin} from './lib/auth.js'
+import {
+  castVote,
+  connectToLiveUpdates,
+  createGameNight,
+  createNomination,
+  loadDashboard,
+  searchGames,
+} from './lib/api.js'
+import {hasRealmRole, initializeAuth, startLogin} from './lib/auth.js'
 
 vi.mock('./lib/auth.js', () => ({
   initializeAuth: vi.fn(),
   startLogin: vi.fn(),
+  hasRealmRole: vi.fn(),
 }))
 
 vi.mock('./lib/api.js', () => ({
   castVote: vi.fn(),
   connectToLiveUpdates: vi.fn(),
   createNomination: vi.fn(),
+  createGameNight: vi.fn(),
   loadDashboard: vi.fn(),
   searchGames: vi.fn(),
 }))
@@ -54,6 +63,7 @@ describe('GameNightApp', () => {
   beforeEach(() => {
     initializeAuth.mockResolvedValue(true)
     startLogin.mockResolvedValue()
+    hasRealmRole.mockReturnValue(false)
     loadDashboard.mockResolvedValue(dashboard)
     connectToLiveUpdates.mockReturnValue(vi.fn())
     castVote.mockResolvedValue({})
@@ -64,6 +74,7 @@ describe('GameNightApp', () => {
       game_name: 'Elden Ring',
       nominated_by_name: 'Du',
     })
+    createGameNight.mockResolvedValue({})
     searchGames.mockResolvedValue([
       { steam_app_id: 1245620, name: 'Elden Ring' },
     ])
@@ -148,5 +159,35 @@ describe('GameNightApp', () => {
       name: 'Elden Ring',
     })
     expect(await screen.findByText('Elden Ring har nominerats.')).toBeInTheDocument()
+  })
+
+  it('lets a host create the first game night', async () => {
+    const noNight = new Error('Ingen game night finns ännu.')
+    noNight.status = 404
+    loadDashboard
+      .mockRejectedValueOnce(noNight)
+      .mockResolvedValueOnce(dashboard)
+    hasRealmRole.mockReturnValue(true)
+    const user = userEvent.setup()
+
+    render(<GameNightApp />)
+
+    await user.click(await screen.findByRole('button', {
+      name: 'Skapa game night',
+    }))
+    await user.clear(screen.getByLabelText('Titel'))
+    await user.type(screen.getByLabelText('Titel'), 'Fredagskväll')
+    await user.type(screen.getByLabelText('Datum och tid'), '2099-12-12T19:00')
+    await user.type(screen.getByLabelText('Plats'), 'Discord')
+    await user.click(screen.getByRole('button', { name: 'Skapa' }))
+
+    expect(createGameNight).toHaveBeenCalledWith({
+      title: 'Fredagskväll',
+      date: new Date('2099-12-12T19:00').toISOString(),
+      location: 'Discord',
+    })
+    expect(await screen.findByRole('heading', {
+      name: 'Redo för game night?',
+    })).toBeInTheDocument()
   })
 })
