@@ -46,9 +46,7 @@ async def _require_available_game(
     nominations = await _fetch_nominations(night_id, request)
 
     if not any(
-        item.get("id") == str(nomination_id)
-        for item in nominations
-        if isinstance(item, dict)
+        item.get("id") == str(nomination_id) for item in nominations if isinstance(item, dict)
     ):
         raise HTTPException(
             status_code=404,
@@ -66,9 +64,7 @@ async def _require_available_game(
     await session.commit()
 
 
-async def _fetch_nominations(
-    night_id: str, request: Request
-) -> list[dict[str, Any]]:
+async def _fetch_nominations(night_id: str, request: Request) -> list[dict[str, Any]]:
     authorization = request.headers.get("Authorization")
     if not authorization:
         raise HTTPException(status_code=401, detail="Missing authorization header")
