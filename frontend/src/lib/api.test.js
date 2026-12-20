@@ -27,6 +27,14 @@ describe('GameNight API client', () => {
   it('loads nominations, tallies and the current vote', async () => {
     const fetchMock = vi.mocked(fetch)
     fetchMock
+      .mockResolvedValueOnce(jsonResponse({
+        id: 'night-1',
+        title: 'Friday',
+        date: '2099-12-12T19:00:00Z',
+      }))
+      .mockResolvedValueOnce(jsonResponse([
+        { id: 'night-1', title: 'Friday', date: '2099-12-12T19:00:00Z' },
+      ]))
       .mockResolvedValueOnce(jsonResponse([
         { id: 'nomination-1', game_name: 'Hades' },
       ]))
@@ -43,17 +51,19 @@ describe('GameNight API client', () => {
     const { loadDashboard } = await import('./api.js')
     const dashboard = await loadDashboard()
 
-    expect(fetchMock).toHaveBeenCalledTimes(3)
-    expect(fetchMock.mock.calls[0][0]).toContain('/api/nominations?night_id=night-1')
-    expect(fetchMock.mock.calls[1][0]).toContain('/api/votes?night_id=night-1')
-    expect(fetchMock.mock.calls[2][0]).toContain('/api/votes/me?night_id=night-1')
+    expect(fetchMock).toHaveBeenCalledTimes(5)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/nights/night-1')
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/nights')
+    expect(fetchMock.mock.calls[2][0]).toContain('/api/nominations?night_id=night-1')
+    expect(fetchMock.mock.calls[3][0]).toContain('/api/votes?night_id=night-1')
+    expect(fetchMock.mock.calls[4][0]).toContain('/api/votes/me?night_id=night-1')
     expect(dashboard).toMatchObject({
       night: { id: 'night-1' },
       votes: { 'nomination-1': 3 },
       totalVotes: 3,
       myVote: 'nomination-1',
     })
-    expect(fetchMock.mock.calls[0][1].headers).toMatchObject({
+    expect(fetchMock.mock.calls[2][1].headers).toMatchObject({
       Accept: 'application/json',
       Authorization: 'Bearer access-token',
     })
@@ -62,6 +72,13 @@ describe('GameNight API client', () => {
   it('treats a missing personal vote as no selection', async () => {
     const fetchMock = vi.mocked(fetch)
     fetchMock
+      .mockResolvedValueOnce(jsonResponse({
+        id: 'night-1',
+        date: '2099-12-12T19:00:00Z',
+      }))
+      .mockResolvedValueOnce(jsonResponse([
+        { id: 'night-1', date: '2099-12-12T19:00:00Z' },
+      ]))
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse({ total_votes: 0, candidates: [] }))
       .mockResolvedValueOnce(jsonResponse({ detail: 'Vote not found' }, 404))
@@ -89,6 +106,31 @@ describe('GameNight API client', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/nights')
     expect(dashboard.night.id).toBe('latest-night')
     expect(fetchMock.mock.calls[1][0]).toContain('night_id=latest-night')
+    expect(dashboard.nights).toHaveLength(1)
+  })
+
+  it('loads a selected night and all available dates', async () => {
+    vi.stubEnv('VITE_NIGHT_ID', '')
+    const fetchMock = vi.mocked(fetch)
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({
+        id: 'night-2',
+        date: '2099-12-14T18:00:00Z',
+      }))
+      .mockResolvedValueOnce(jsonResponse([
+        { id: 'night-1', date: '2099-12-12T19:00:00Z' },
+        { id: 'night-2', date: '2099-12-14T18:00:00Z' },
+      ]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse({ total_votes: 0, candidates: [] }))
+      .mockResolvedValueOnce(jsonResponse({}, 404))
+
+    const { loadDashboard } = await import('./api.js')
+    const dashboard = await loadDashboard('night-2')
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/nights/night-2')
+    expect(dashboard.night.id).toBe('night-2')
+    expect(dashboard.nights).toHaveLength(2)
   })
 
   it('rejects metadata responses from the nights endpoint', async () => {

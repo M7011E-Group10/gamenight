@@ -58,6 +58,9 @@ async function exchangeCode(code, verifier) {
   if (payload.refresh_token) {
     window.localStorage.setItem('gamenight_refresh_token', payload.refresh_token)
   }
+  if (payload.id_token) {
+    window.localStorage.setItem('gamenight_id_token', payload.id_token)
+  }
 }
 
 export function getAccessToken() {
@@ -122,7 +125,16 @@ export async function startLogin() {
 }
 
 export function logout() {
+  const idToken = window.localStorage.getItem('gamenight_id_token')
   window.localStorage.removeItem('gamenight_access_token')
   window.localStorage.removeItem('gamenight_refresh_token')
-  window.location.reload()
+  window.localStorage.removeItem('gamenight_id_token')
+  const parameters = new URLSearchParams({
+    post_logout_redirect_uri: redirectUri(),
+    client_id: clientId,
+  })
+  if (idToken) parameters.set('id_token_hint', idToken)
+  window.location.assign(
+    `${keycloakUrl}/realms/${realm}/protocol/openid-connect/logout?${parameters}`
+  )
 }
