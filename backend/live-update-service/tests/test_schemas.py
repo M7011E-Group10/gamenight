@@ -26,7 +26,8 @@ def test_event_type_first_char_must_be_alphanumeric(bad):
 
 
 def test_event_type_allows_inner_chars():
-    LiveEvent(event_type="a-b_c.d0")
+    event = LiveEvent(event_type="a-b_c.d0")
+    assert event.event_type == "a-b_c.d0"
 
 
 def test_event_type_requires_nonempty():

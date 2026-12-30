@@ -83,34 +83,48 @@ async def test_list_orders_by_date_desc(nights_client):
     assert [item["title"] for item in listing.json()] == ["latest", "middle", "earliest"]
 
 
-async def test_create_persists_get_by_id_and_404(nights_client):
-    """Create → read round-trip against real Postgres, plus the 404 path and event boundary."""
-    client = nights_client.client
+PAYLOAD = {
+    "title": "Friday night",
+    "date": "2026-12-12T18:00:00+01:00",
+    "location": "LTU",
+}
 
-    payload = {
-        "title": "Friday night",
-        "date": "2026-12-12T18:00:00+01:00",
-        "location": "LTU",
-    }
-    created = await client.post("/api/nights", json=payload)
+
+async def test_created_night_can_be_fetched_by_id(nights_client):
+    created = await nights_client.client.post("/api/nights", json=PAYLOAD)
     assert created.status_code == 201, created.text
-    body = created.json()
-    night_id = uuid.UUID(body["id"])
-    assert body["title"] == "Friday night"
-    assert body["created_at"]
 
-    fetched = await client.get(f"/api/nights/{night_id}")
+    fetched = await nights_client.client.get(f"/api/nights/{created.json()['id']}")
+
     assert fetched.status_code == 200, fetched.text
+    assert fetched.json() == created.json()
     assert fetched.json()["title"] == "Friday night"
     assert fetched.json()["location"] == "LTU"
 
-    missing = await client.get(f"/api/nights/{uuid.uuid4()}")
+
+async def test_get_unknown_night_returns_404(nights_client):
+    missing = await nights_client.client.get(f"/api/nights/{uuid.uuid4()}")
+
     assert missing.status_code == 404
     assert missing.json()["detail"] == "Game night not found"
 
-    # The create route emitted a game.night.created event (recorded, not sent to the broker).
-    assert len(nights_client.published) == 1
-    event_type, event_night_id, data = nights_client.published[0]
+
+async def test_create_publishes_game_night_created_event(nights_client):
+    created = await nights_client.client.post("/api/nights", json=PAYLOAD)
+
+    # Recorded by the fixture, not sent to the broker.
+    ((event_type, event_night_id, data),) = nights_client.published
     assert event_type == "game.night.created"
-    assert event_night_id == night_id
+    assert event_night_id == uuid.UUID(created.json()["id"])
     assert data["title"] == "Friday night"
+
+
+async def test_longest_allowed_unicode_values_fit_the_real_columns(nights_client):
+    """The API limits must match the VARCHAR sizes, counted in characters."""
+    payload = {**PAYLOAD, "title": "🎲" * 200, "location": "å" * 300}
+
+    created = await nights_client.client.post("/api/nights", json=payload)
+
+    assert created.status_code == 201, created.text
+    assert created.json()["title"] == payload["title"]
+    assert created.json()["location"] == payload["location"]

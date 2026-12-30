@@ -24,7 +24,8 @@ class FakeDbapiConn:
         return self.cursor_obj
 
 
-def test_schema_listener_creates_schema_and_sets_search_path():
+def test_schema_listener_creates_schema_and_sets_search_path(monkeypatch):
+    monkeypatch.setattr(database, "_schema", "nights")
     conn = FakeDbapiConn()
     database._setup_schema(conn, None)
     sqls = conn.cursor_obj.executed

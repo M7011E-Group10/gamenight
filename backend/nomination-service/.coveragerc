@@ -1,0 +1,11 @@
+# Read automatically by every `coverage` command run from this directory, so CI
+# and test-scripts/check-ci.* measure the same thing.
+[run]
+source = app
+
+[report]
+precision = 2
+show_missing = True
+
+[html]
+directory = htmlcov

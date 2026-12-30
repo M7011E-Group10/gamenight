@@ -48,12 +48,20 @@ def _db_url() -> str:
 
 
 def _schema() -> str:
-    return os.environ.get("INTEGRATION_DB_SCHEMA", os.environ.get("DB_SCHEMA", "nights"))
+    # Never fall back to DB_SCHEMA: migrated_schema DROPs this schema, and
+    # "nights" is the one the docker-compose dev stack keeps its data in.
+    return os.environ.get("INTEGRATION_DB_SCHEMA", "nights_test")
 
 
 def _raw_dsn() -> str:
     """Plain DSN for asyncpg (no SQLAlchemy +driver suffix)."""
     return _db_url().replace("+asyncpg", "")
+
+
+# GameNight's table is qualified with settings.db_schema (pinned "nights" by the
+# unit bootstrap), while this layer migrates into a throwaway schema. Point the
+# app at it before any app.* import so ORM queries resolve against that schema.
+os.environ["DB_SCHEMA"] = _schema()
 
 
 @pytest.fixture(scope="session")
@@ -87,6 +95,12 @@ def migrated_schema(postgres_available):
     test then verifies exactly what the migration produces.
     """
     import asyncpg
+
+    from app.config import settings
+
+    # If app.config was imported before this conftest, the routes would write to
+    # the real schema while the tests clean the throwaway one.
+    assert settings.db_schema == _schema(), "app.config was loaded with the wrong DB_SCHEMA"
 
     async def reset():
         conn = await asyncpg.connect(dsn=_raw_dsn())

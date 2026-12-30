@@ -1,0 +1,32 @@
+# Weekly pull requests for outdated dependencies. They go through the same CI as
+# any other PR. Grouped, so one ecosystem gives one PR instead of one per package.
+version: 2
+updates:
+  # One entry for all services: they pin the same versions and should stay equal.
+  - package-ecosystem: pip
+    directories:
+      - /backend/game-night-service
+      - /backend/nomination-service
+      - /backend/voting-service
+      - /backend/live-update-service
+    schedule:
+      interval: weekly
+    groups:
+      backend:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      frontend:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

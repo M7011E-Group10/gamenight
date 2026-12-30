@@ -122,10 +122,13 @@ describe('GameNightApp', () => {
     const leader = screen.getByText('Ledande just nu').closest('.activity-leader')
     expect(within(leader).getByText('Helldivers 2')).toBeInTheDocument()
     expect(within(leader).getByText('67%')).toBeInTheDocument()
-    expect(connectToLiveUpdates).toHaveBeenCalledWith(
-      'night-1',
-      expect.any(Function)
-    )
+    // The stream is opened in an effect that can run just after the render.
+    await waitFor(() => {
+      expect(connectToLiveUpdates).toHaveBeenCalledWith(
+        'night-1',
+        expect.any(Function)
+      )
+    })
   })
 
   it('casts a different vote and refreshes the tally', async () => {

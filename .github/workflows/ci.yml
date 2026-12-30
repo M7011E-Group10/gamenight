@@ -1,8 +1,10 @@
 # CI pipeline (based on course tutorial 10-testing-ci).
 #
-# Runs on every pull request to main and every push to main. A PR can only be
-# merged when the final "All checks passed" job is green (enforced by branch
-# protection in the GitHub settings).
+# Runs on every pull request to main/dev and every push to dev. Pushes to main
+# run it through build-and-push.yml, which only deploys if it is green.
+#
+# NOTE: To block merging on red CI, "All checks passed" must be selected as a required
+# status check in the branch protection settings on GitHub.
 
 name: CI Pipeline
 
@@ -10,8 +12,8 @@ on:
   pull_request:
     branches: [main, dev]
   push:
-    branches: [main, dev]
-  # Lets a later deploy workflow reuse this file ("run CI, then deploy").
+    branches: [dev]
+  # build-and-push.yml calls this file on main ("run CI, then deploy").
   workflow_call:
 
 # If you push again to the same PR while CI is still running, cancel the old
@@ -111,15 +113,20 @@ jobs:
           cache-dependency-path: backend/${{ matrix.service }}/requirements.txt
       - run: pip install -r requirements.txt
 
-      - name: Run tests with coverage
-        run: coverage run --source=app -m pytest -v
+      # Fail fast: the quick unit tests go first, and a failure there skips the
+      # slower integration tests. What to measure is set in .coveragerc.
+      - name: Unit tests
+        run: coverage run -m pytest -v --ignore=tests/integration
+
+      - name: Integration tests (real Postgres + RabbitMQ)
+        run: coverage run --append -m pytest -v tests/integration
 
       - name: Coverage report (fails if below 80%)
         run: |
           # Also shown on the run's summary page in GitHub.
           echo "### Coverage: ${{ matrix.service }}" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          coverage report --show-missing | tee -a "$GITHUB_STEP_SUMMARY"
+          coverage report | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           coverage report --fail-under=80 > /dev/null
 
@@ -144,7 +151,7 @@ jobs:
 
       - name: Save HTML coverage report
         if: always()
-        run: coverage html -d htmlcov
+        run: coverage html
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -155,7 +162,7 @@ jobs:
   # 3. Frontend: lint, test and build.
   # ---------------------------------------------------------------------------
   frontend:
-    name: Frontend lint & build
+    name: Frontend lint, test & build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -169,18 +176,65 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npm test
+      - name: Tests with coverage (fails if below 80%)
+        run: npm run test:coverage
       - run: npm run build
 
+      - name: Upload coverage to Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: frontend/coverage/lcov.info
+          flags: frontend
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-frontend
+          path: frontend/coverage
+
   # ---------------------------------------------------------------------------
-  # 4. One single "gate" job. Branch protection only needs to require THIS
+  # 4. Security: known vulnerabilities in dependencies, committed secrets and
+  #    insecure Dockerfiles. Findings go to the repo's Security tab; they do not
+  #    fail the build, since a newly published CVE is not the PR author's fault.
+  # ---------------------------------------------------------------------------
+  security-scan:
+    name: Security scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # upload results to the Security tab
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy
+        # Pinned to a commit, not a tag or @master: whoever controls a movable
+        # ref controls code that runs in our CI. Dependabot updates the pin.
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
+          format: sarif
+          output: trivy-results.sarif
+      - name: Upload results to the Security tab
+        # Pull requests from forks only get a read-only token.
+        if: ${{ github.event.pull_request.head.repo.fork != true }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
+
+  # ---------------------------------------------------------------------------
+  # 5. One single "gate" job. Branch protection only needs to require THIS
   #    check, so adding/removing services in the matrix never requires
   #    touching the GitHub settings.
   # ---------------------------------------------------------------------------
   all-checks:
     name: All checks passed
     if: always()
-    needs: [backend-lint, backend-tests, frontend]
+    needs: [backend-lint, backend-tests, frontend, security-scan]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if any required job failed or was cancelled

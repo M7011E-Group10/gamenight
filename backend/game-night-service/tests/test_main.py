@@ -8,47 +8,93 @@ the auth dependency is wired in.
 import uuid
 
 import httpx
+import pytest
+
+from app import main
 
 
 async def _client():
-    from app.main import app
-
-    transport = httpx.ASGITransport(app=app)
+    transport = httpx.ASGITransport(app=main.app)
     return httpx.AsyncClient(transport=transport, base_url="http://test")
 
 
-async def test_health_endpoints():
-    from app import main
+class StubConnection:
+    def __init__(self, table_exists):
+        self._table_exists = table_exists
 
-    class HealthyConnection:
-        async def __aenter__(self):
-            return self
+    async def __aenter__(self):
+        return self
 
-        async def __aexit__(self, *_args):
-            return None
+    async def __aexit__(self, *_args):
+        return None
 
-        async def scalar(self, *_args, **_kwargs):
-            return True
+    async def scalar(self, *_args, **_kwargs):
+        return self._table_exists
 
-        async def execute(self, *_args, **_kwargs):
-            return None
+    async def execute(self, *_args, **_kwargs):
+        return None
 
-    class HealthyEngine:
-        def connect(self):
-            return HealthyConnection()
 
-    original_engine = main.engine
-    main.engine = HealthyEngine()
+class StubEngine:
+    """Stands in for the SQLAlchemy engine: healthy, table missing, or down."""
+
+    def __init__(self, table_exists=True, error=None):
+        self._table_exists = table_exists
+        self._error = error
+        self.disposed = False
+
+    def connect(self):
+        if self._error:
+            raise self._error
+        return StubConnection(self._table_exists)
+
+    async def dispose(self):
+        self.disposed = True
+
+
+@pytest.mark.parametrize("path", ["/healthz", "/api/nights/healthz"])
+async def test_healthz_ok_when_table_is_readable(monkeypatch, path):
+    monkeypatch.setattr(main, "engine", StubEngine())
+
     async with await _client() as client:
-        try:
-            r = await client.get("/healthz")
-            assert r.status_code == 200
-            assert r.json()["status"] == "ok"
-            r = await client.get("/api/nights/healthz")
-            assert r.status_code == 200
-            assert r.json()["status"] == "ok"
-        finally:
-            main.engine = original_engine
+        r = await client.get(path)
+
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok", "service": "game-night-service"}
+
+
+async def test_healthz_503_when_table_is_missing(monkeypatch):
+    monkeypatch.setattr(main, "engine", StubEngine(table_exists=False))
+
+    async with await _client() as client:
+        r = await client.get("/healthz")
+
+    assert r.status_code == 503
+    assert r.json()["detail"] == "game_nights table is unavailable"
+
+
+async def test_healthz_503_when_database_is_unreachable(monkeypatch):
+    monkeypatch.setattr(main, "engine", StubEngine(error=ConnectionError("db down")))
+
+    async with await _client() as client:
+        r = await client.get("/healthz")
+
+    assert r.status_code == 503
+    assert r.json()["detail"] == "Database is unavailable"
+
+
+@pytest.mark.parametrize("run_migrations", [True, False])
+async def test_lifespan_runs_migrations_only_when_enabled(monkeypatch, run_migrations):
+    migrations = []
+    engine = StubEngine()
+    monkeypatch.setattr(main.settings, "run_migrations", run_migrations)
+    monkeypatch.setattr(main, "_run_migrations", lambda: migrations.append(True))
+    monkeypatch.setattr(main, "engine", engine)
+
+    async with main.lifespan(main.app):
+        assert migrations == ([True] if run_migrations else [])
+
+    assert engine.disposed is True
 
 
 async def test_root_info_endpoint():

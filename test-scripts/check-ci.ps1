@@ -30,7 +30,8 @@ flake8 .;        if ($LASTEXITCODE) { $failed += "flake8" }
 foreach ($s in $services) {
     Write-Host "`n=== Tests: $s"
     Push-Location $s
-    coverage run --source=app -m pytest -q
+    coverage run -m pytest -q --ignore=tests/integration
+    if (-not $LASTEXITCODE) { coverage run --append -m pytest -q tests/integration }
     if ($LASTEXITCODE) { $failed += "tests: $s" }
     coverage report --fail-under=80 | Select-Object -Last 1
     if ($LASTEXITCODE) { $failed += "coverage < 80%: $s" }
@@ -43,7 +44,7 @@ Write-Host "`n=== Frontend"
 Set-Location "$root\frontend"
 npm ci --silent;  if ($LASTEXITCODE) { $failed += "frontend: npm ci" }
 npm run lint;     if ($LASTEXITCODE) { $failed += "frontend: lint" }
-npm test;         if ($LASTEXITCODE) { $failed += "frontend: tests" }
+npm run test:coverage; if ($LASTEXITCODE) { $failed += "frontend: tests or coverage < 80%" }
 npm run build;    if ($LASTEXITCODE) { $failed += "frontend: build" }
 
 # --- Result -------------------------------------------------------------------
