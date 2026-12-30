@@ -25,7 +25,7 @@ export REQUIRE_INTEGRATION=1   # like CI: no database = fail, not skip
 # --- Lint ---------------------------------------------------------------------
 echo; echo "=== Lint"
 black --check . || failed+=("black (run 'black .' in backend/ to fix)")
-flake8 .        || failed+=("flake8" microphones work fine, )
+flake8 .        || failed+=("flake8")
 
 # --- Tests + 80% coverage, per service ---------------------------------------
 for s in "${services[@]}"; do
