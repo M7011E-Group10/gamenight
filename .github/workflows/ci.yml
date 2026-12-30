@@ -3,7 +3,7 @@
 # Runs on every pull request to main/dev and every push to dev. Pushes to main
 # run it through build-and-push.yml, which only deploys if it is green.
 #
-# To block merging on red CI, "All checks passed" must be selected as a required
+# NOTE: To block merging on red CI, "All checks passed" must be selected as a required
 # status check in the branch protection settings on GitHub.
 
 name: CI Pipeline
