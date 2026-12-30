@@ -8,11 +8,11 @@
 With Docker running, from the repo root:
 
 ```bash
-.\check-ci.ps1     # Windows (PowerShell)
-bash check-ci.sh   # Linux / macOS
+.\test-scripts\check-ci.ps1     # Windows (PowerShell)
+bash test-scripts/check-ci.sh   # Linux / macOS
 ```
 
-Runs the same checks as GitHub CI (lint, tests, 80% coverage, frontend build).
+Runs the same checks as GitHub CI (lint, tests, 80% coverage, frontend lint, tests and build).
 If it ends with **ALL CHECKS PASSED**, CI will pass. If black fails, run `black .` in `backend/` to fix the formatting.
 
 Needs Python 3.12, Node 22 and Docker installed.

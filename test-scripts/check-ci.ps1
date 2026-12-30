@@ -1,9 +1,9 @@
 # Runs the same checks as GitHub CI (.github/workflows/ci.yml) on your machine.
-# Usage (from the repo root, Docker Desktop running):   .\check-ci.ps1
+# Usage (from the repo root, Docker Desktop running):   .\test-scripts\check-ci.ps1
 # If it ends with "ALL CHECKS PASSED", CI will pass too.
 
 $ErrorActionPreference = "Continue"
-$root = $PSScriptRoot
+$root = Split-Path $PSScriptRoot -Parent   # the repo root, one level above test-scripts\
 $failed = @()
 $services = "game-night-service", "nomination-service", "voting-service", "live-update-service"
 
@@ -43,6 +43,7 @@ Write-Host "`n=== Frontend"
 Set-Location "$root\frontend"
 npm ci --silent;  if ($LASTEXITCODE) { $failed += "frontend: npm ci" }
 npm run lint;     if ($LASTEXITCODE) { $failed += "frontend: lint" }
+npm test;         if ($LASTEXITCODE) { $failed += "frontend: tests" }
 npm run build;    if ($LASTEXITCODE) { $failed += "frontend: build" }
 
 # --- Result -------------------------------------------------------------------
