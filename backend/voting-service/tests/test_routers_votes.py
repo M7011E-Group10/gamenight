@@ -12,6 +12,7 @@ import itertools
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import httpx
@@ -260,6 +261,97 @@ async def test_missing_read_model_entry_is_verified_against_nomination_service(m
     assert ("n1", GAME_A) in db.available
     assert db.commits == 2
     assert len(publisher.published) == 1
+
+
+@pytest.fixture()
+def nomination_service(monkeypatch):
+    """Fake nomination-service: the real httpx client runs, only the wire is replaced.
+
+    Set .handler to choose the reply; .requests records what was sent.
+    """
+    fake = SimpleNamespace(requests=[], handler=lambda request: httpx.Response(200, json=[]))
+
+    def handle(request):
+        fake.requests.append(request)
+        return fake.handler(request)
+
+    class FakeWireClient(httpx.AsyncClient):
+        def __init__(self, **kwargs):
+            super().__init__(transport=httpx.MockTransport(handle), **kwargs)
+
+    # Swap the module's httpx reference, not httpx.AsyncClient itself: these
+    # tests use the real AsyncClient to call the app.
+    fake_httpx = SimpleNamespace(
+        AsyncClient=FakeWireClient,
+        HTTPError=httpx.HTTPError,
+        HTTPStatusError=httpx.HTTPStatusError,
+    )
+    monkeypatch.setattr(votes, "httpx", fake_httpx)
+    monkeypatch.setattr(votes.settings, "validate_nomination_fallback", True)
+    monkeypatch.setattr(votes.settings, "nomination_service_url", "http://nominations.test/")
+    return fake
+
+
+async def test_fallback_forwards_callers_token_to_nomination_service(nomination_service):
+    nomination_service.handler = lambda request: httpx.Response(200, json=[{"id": str(GAME_A)}])
+    app, _ = _make_app(FakeSession(available=set()))
+
+    r = await _cast(app, GAME_A)
+
+    assert r.status_code == 200, r.text
+    (request,) = nomination_service.requests
+    assert str(request.url) == "http://nominations.test/api/nominations?night_id=n1"
+    assert request.headers["Authorization"] == AUTH["Authorization"]
+
+
+async def test_fallback_404_when_nomination_service_does_not_know_the_game(nomination_service):
+    nomination_service.handler = lambda request: httpx.Response(200, json=[{"id": str(GAME_B)}])
+    db = FakeSession(available=set())
+    app, publisher = _make_app(db)
+
+    r = await _cast(app, GAME_A)
+
+    assert r.status_code == 404
+    assert db.rows == {}
+    assert publisher.published == []
+
+
+async def test_fallback_without_authorization_header_401(nomination_service):
+    app, _ = _make_app(FakeSession(available=set()))
+
+    r = await _cast(app, GAME_A, headers={})
+
+    assert r.status_code == 401
+    assert nomination_service.requests == []
+
+
+def _refuse_connection(request):
+    raise httpx.ConnectError("connection refused", request=request)
+
+
+@pytest.mark.parametrize(
+    "handler, expected_status",
+    [
+        pytest.param(lambda request: httpx.Response(401), 401, id="token-rejected"),
+        pytest.param(lambda request: httpx.Response(403), 403, id="forbidden"),
+        pytest.param(lambda request: httpx.Response(500), 503, id="server-error"),
+        pytest.param(_refuse_connection, 503, id="unreachable"),
+        pytest.param(lambda request: httpx.Response(200, text="<html>"), 503, id="not-json"),
+        pytest.param(lambda request: httpx.Response(200, json={}), 502, id="not-a-list"),
+    ],
+)
+async def test_fallback_failure_is_reported_and_stores_no_vote(
+    nomination_service, handler, expected_status
+):
+    nomination_service.handler = handler
+    db = FakeSession(available=set())
+    app, publisher = _make_app(db)
+
+    r = await _cast(app, GAME_A)
+
+    assert r.status_code == expected_status
+    assert db.rows == {}
+    assert publisher.published == []
 
 
 async def test_upsert_targets_one_vote_per_voter_constraint():

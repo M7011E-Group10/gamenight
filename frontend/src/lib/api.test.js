@@ -198,4 +198,102 @@ describe('GameNight API client', () => {
       status: 409,
     })
   })
+
+  it('reports a 404 when no game night exists yet', async () => {
+    vi.stubEnv('VITE_NIGHT_ID', '')
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse([]))
+
+    const { loadDashboard } = await import('./api.js')
+
+    await expect(loadDashboard()).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('escapes special characters in the game search', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(jsonResponse([]))
+
+    const { searchGames } = await import('./api.js')
+    await searchGames('Baldur & Åskan?')
+
+    const url = new URL(vi.mocked(fetch).mock.calls[0][0], 'http://localhost')
+    expect(url.pathname).toBe('/api/nominations/games/search')
+    expect(url.searchParams.get('q')).toBe('Baldur & Åskan?')
+  })
+
+  describe('live updates', () => {
+    function streamResponse(...chunks) {
+      const encoder = new TextEncoder()
+      return {
+        ok: true,
+        status: 200,
+        body: new ReadableStream({
+          start(controller) {
+            chunks.forEach((chunk) => controller.enqueue(encoder.encode(chunk)))
+            controller.close()
+          },
+        }),
+      }
+    }
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('delivers an event that arrives split across network chunks', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(
+        streamResponse('event: vote.cast\nda', 'ta: {"total_votes":3}\n', '\n')
+      )
+      const onEvent = vi.fn()
+
+      const { connectToLiveUpdates } = await import('./api.js')
+      connectToLiveUpdates('night-1', onEvent)
+
+      await vi.waitFor(() => expect(onEvent).toHaveBeenCalledOnce())
+      expect(onEvent).toHaveBeenCalledWith({
+        eventType: 'vote.cast',
+        event: { total_votes: 3 },
+      })
+    })
+
+    it('skips comments and invalid events without losing later ones', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce(streamResponse(
+        ': keep-alive\n\n',
+        'event: vote.cast\ndata: {broken\n\n',
+        'event: vote.withdrawn\ndata: {}\n\n'
+      ))
+      const onEvent = vi.fn()
+
+      const { connectToLiveUpdates } = await import('./api.js')
+      connectToLiveUpdates('night-1', onEvent)
+
+      await vi.waitFor(() => expect(onEvent).toHaveBeenCalled())
+      expect(onEvent.mock.calls).toEqual([[{ eventType: 'vote.withdrawn', event: {} }]])
+    })
+
+    it('logs a refused connection instead of throwing', async () => {
+      vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 429, body: null })
+      const onEvent = vi.fn()
+
+      const { connectToLiveUpdates } = await import('./api.js')
+      connectToLiveUpdates('night-1', onEvent)
+
+      await vi.waitFor(() => expect(console.error).toHaveBeenCalledOnce())
+      expect(onEvent).not.toHaveBeenCalled()
+    })
+
+    it('aborts the request when disconnected', async () => {
+      vi.mocked(fetch).mockReturnValueOnce(new Promise(() => {}))
+
+      const { connectToLiveUpdates } = await import('./api.js')
+      const disconnect = connectToLiveUpdates('night-1', vi.fn())
+      const { signal } = vi.mocked(fetch).mock.calls[0][1]
+      expect(signal.aborted).toBe(false)
+      disconnect()
+
+      expect(signal.aborted).toBe(true)
+    })
+  })
 })

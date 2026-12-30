@@ -25,13 +25,14 @@ export REQUIRE_INTEGRATION=1   # like CI: no database = fail, not skip
 # --- Lint ---------------------------------------------------------------------
 echo; echo "=== Lint"
 black --check . || failed+=("black (run 'black .' in backend/ to fix)")
-flake8 .        || failed+=("flake8")
+flake8 .        || failed+=("flake8" microphones work fine, )
 
 # --- Tests + 80% coverage, per service ---------------------------------------
 for s in "${services[@]}"; do
     echo; echo "=== Tests: $s"
     cd "$root/backend/$s"
-    coverage run --source=app -m pytest -q        || failed+=("tests: $s")
+    { coverage run -m pytest -q --ignore=tests/integration &&
+      coverage run --append -m pytest -q tests/integration; } || failed+=("tests: $s")
     coverage report --fail-under=80 | tail -n 1
     [ "${PIPESTATUS[0]}" -eq 0 ]                  || failed+=("coverage < 80%: $s")
 done
@@ -42,7 +43,7 @@ echo; echo "=== Frontend"
 cd "$root/frontend"
 npm ci --silent || failed+=("frontend: npm ci")
 npm run lint    || failed+=("frontend: lint")
-npm test        || failed+=("frontend: tests")
+npm run test:coverage || failed+=("frontend: tests or coverage < 80%")
 npm run build   || failed+=("frontend: build")
 
 # --- Result -------------------------------------------------------------------

@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from unittest.mock import AsyncMock
 
 import httpx
+import pytest
 from fastapi import FastAPI
 
 import app.routers.nights as nights_router
@@ -100,6 +101,18 @@ async def test_create_night_201_and_publishes_event(monkeypatch):
     assert args[0] == "game.night.created"
     assert args[1] == uuid.UUID(body["id"])
     assert args[2]["title"] == "Friday night"
+
+
+@pytest.mark.parametrize("field, too_long", [("title", "a" * 201), ("location", "a" * 301)])
+async def test_create_night_rejects_values_longer_than_the_column(field, too_long):
+    db = FakeDB()
+
+    async with await _client(_make_app(db)) as client:
+        r = await client.post("/api/nights", json={**PAYLOAD, field: too_long})
+
+    assert r.status_code == 422
+    assert r.json()["detail"][0]["loc"] == ["body", field]
+    assert db.commits == 0
 
 
 async def test_create_night_allows_member_role(monkeypatch):
