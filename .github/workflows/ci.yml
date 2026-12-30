@@ -4,7 +4,6 @@
 # merged when the final "All checks passed" job is green (enforced by branch
 # protection in the GitHub settings).
 
-# NOTE: Codecov is not added here.
 name: CI Pipeline
 
 on:
@@ -137,7 +136,8 @@ jobs:
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v5
         with:
-          # Tokenless upload (public repo), same as the course guide.
+          # Codecov requires a token for main/dev uploads by default.
+          token: ${{ secrets.CODECOV_TOKEN }}
           files: backend/${{ matrix.service }}/coverage.xml
           # A "flag" per service: Codecov shows coverage for each separately.
           flags: ${{ matrix.service }}
