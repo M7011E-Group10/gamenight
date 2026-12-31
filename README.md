@@ -5,7 +5,7 @@
 
 GameNight helps a group plan a game night: suggest a date, nominate games from Steam, and vote on what to
 play, with nominations and votes updating live. It is built as four Python (FastAPI) microservices with a
-React frontend, PostgreSQL, RabbitMQ and Keycloak, and runs on Kubernetes.
+React frontend. Said microservices are supposed to run along with PostgreSQL, RabbitMQ and Keycloak, on a Kubernetes cluster.
 
 Live at <https://gamenight-dev.group-10-m7011e-ltu.se>
 
@@ -13,12 +13,12 @@ Live at <https://gamenight-dev.group-10-m7011e-ltu.se>
 
 | Document | Contents | Requirements |
 | --- | --- | --- |
-| [Architecture](docs/architecture.md) | C4 diagrams, services, events, database | REQ2, 3, 4, 8, 9, 11, 14, 16 |
-| [API](docs/api.md) | Endpoints, status codes, OpenAPI | REQ13, 15 |
-| [Deployment](docs/deployment.md) | CI/CD, Docker, Helm, Argo CD, certificates | REQ6, 10, 12, 22, 23 |
-| [Security and privacy](docs/security-and-privacy.md) | Login, roles, SQL injection, XSS, GDPR, ethics | REQ19, 20, 21, 24, 25, 26 |
-| [Performance](docs/performance.md) | Expected bottlenecks (load test not done yet) | REQ17, 18 |
-| [Testing](#testing) | Coverage and failure tests | REQ5, 7 |
+| [Architecture](docs/architecture.md) | C4 diagrams, services, events, database | 2, 3, 4, 8, 9, 11, 14, 16 |
+| [API](docs/api.md) | Endpoints, status codes, OpenAPI | 13, 15 |
+| [Deployment](docs/deployment.md) | CI/CD, Docker, Helm, Argo CD, certificates | 6, 10, 12, 22, 23 |
+| [Security and privacy](docs/security-and-privacy.md) | Login, roles, SQL injection, XSS, GDPR, ethics | 19, 20, 21, 24, 25, 26 |
+| [Performance](docs/performance.md) | Expected bottlenecks (load test not done yet) | 17, 18 |
+| [Testing](#testing) | Coverage and failure tests | 5, 7 |
 
 ## Repository layout
 

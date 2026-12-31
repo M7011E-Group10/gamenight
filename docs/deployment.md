@@ -23,11 +23,11 @@ flowchart LR
 
 - **CI** (`.github/workflows/ci.yml`) tests each service in its own job against a real PostgreSQL and
   RabbitMQ. It fails if line coverage is below 80% for any backend service or the frontend. Trivy
-  findings are reported to the Security tab and do not block a merge.
+  findings are reported to the Security tab and do not block a merge right now.
 - **Delivery** (`.github/workflows/build-and-push.yml`) tags images with the commit SHA, so every
   deployment can be traced to a commit. To roll back, revert the tag change in the gitops repository.
 - **Argo CD** applies whatever is in the gitops repository and undoes manual changes in the cluster.
-  Automatic deletion is off for PostgreSQL, RabbitMQ and Keycloak, to protect stored data.
+  Automatic deletion is off for PostgreSQL, RabbitMQ and Keycloak, to protect the stored data.
 
 ## Kubernetes
 
@@ -59,11 +59,22 @@ kubectl get certificate -A
 kubectl describe certificate gamenight-tls -n gamenight-dev
 ```
 
-Use `letsencrypt-staging` when experimenting, to avoid Let's Encrypt's rate limits.
+`letsencrypt-staging` should be used when experimenting. This is done in order to avoid Let's Encrypt's rate limits.
 
 Known limitations:
 
-- Plain HTTP requests get a 404 rather than a redirect to HTTPS.
+<!--NOTE: We fix this by adding a redirect in TRAEFIK but I don't see a reason for it right now.-->
+- Plain HTTP requests get a 404 rather than a redirect to HTTPS (note that this doesn't affect normal browser usage).
 - Traffic inside the cluster (ingress to services, PostgreSQL, RabbitMQ) is not encrypted.
 - The ClusterIssuers are installed in the cluster but not defined in the gitops repository.
-- Keycloak runs in development mode (`start-dev`).
+<!--TODO: Changing might be as simple as changing the lines below `args` in gitops/keycloak/templates/deployment.yaml as following:
+args:
+- start
+- --http-enabled=true      # Traefik terminates TLS
+- --http-port=8080
+- --hostname={{ .Values.domain }}
+- --proxy=edge
+- --cache=local            # single replica, no clustering needed
+- --import-realm
+But I haven't tested yet.-->
+- Keycloak runs in development mode (`start-dev`) since that's what's described in the course. --- MIGHT CHANGE LATER, EXPLAINED HOW ABOVE IN COMMENT
