@@ -11,15 +11,7 @@ setup and the secrets that must be created by hand.
 
 ## From commit to cluster
 
-```mermaid
-flowchart LR
-    pr["Pull request"] --> ci["CI: lint, tests, coverage, Trivy"]
-    ci --> merge["Merge to main"]
-    merge --> ci2["CI runs again"]
-    ci2 --> img["Build images,<br/>push to GHCR"]
-    img --> bump["Update image tag<br/>in gitops repo"]
-    bump --> argo["Argo CD syncs<br/>the cluster"]
-```
+![From pull request to running cluster](images/deployment-pipeline.svg)
 
 - **CI** (`.github/workflows/ci.yml`) tests each service in its own job against a real PostgreSQL and
   RabbitMQ. It fails if line coverage is below 80% for any backend service or the frontend. Trivy

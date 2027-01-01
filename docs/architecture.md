@@ -5,42 +5,11 @@ The web page updates while others nominate and vote.
 
 ## System context (C4 level 1)
 
-```mermaid
-flowchart LR
-    user["Member / Host<br/>[Person]"]
-    gn["GameNight<br/>[Software system]<br/>Plan nights, nominate games, vote"]
-    kc["Keycloak<br/>[Supporting system]<br/>Accounts, login, roles"]
-    steam["Steam Store API<br/>[External system]<br/>Game catalogue"]
-    user -->|"Uses, HTTPS"| gn
-    user -->|"Logs in, HTTPS"| kc
-    gn -->|"Fetches signing keys"| kc
-    gn -->|"Searches and looks up games, HTTPS"| steam
-```
+![System context: users, GameNight, Keycloak and the Steam Store API](images/context.svg)
 
 ## Containers (C4 level 2)
 
-```mermaid
-flowchart TB
-    browser["Browser"]
-    ingress["Traefik ingress<br/>(nginx in docker compose)"]
-    fe["frontend<br/>React, served by nginx"]
-    subgraph services["Backend services (FastAPI)"]
-        nights["game-night-service"]
-        noms["nomination-service"]
-        votes["voting-service"]
-        live["live-update-service"]
-    end
-    db[("PostgreSQL")]
-    mq[["RabbitMQ"]]
-    steam["Steam Store API"]
-
-    browser -->|HTTPS| ingress
-    ingress --> fe
-    ingress -->|"/api/..."| services
-    nights & noms & votes --> db
-    services <-->|events| mq
-    noms --> steam
-```
+![Containers: client, Traefik ingress, services, databases and RabbitMQ](images/architecture.svg)
 
 | Service | Responsibility | Route | Storage |
 | --- | --- | --- | --- |
@@ -59,6 +28,10 @@ All four services also fetch Keycloak's public keys to verify access tokens.
   withdraw their own nominations (hosts can withdraw any).
 - **External data:** games are searched live in the Steam catalogue.
 
+Example: a vote reaches everyone else viewing the same night.
+
+![A vote travels through RabbitMQ and the live stream to other browsers](images/live-vote.svg)
+
 ## Communication between services
 
 Services tell each other what happened by publishing events to RabbitMQ, instead of calling each other
@@ -67,21 +40,7 @@ There is one exception, the [HTTP fallback](#http-fallback).
 
 Example: a game is nominated while `voting-service` is down.
 
-```mermaid
-sequenceDiagram
-    actor User
-    participant N as nomination-service
-    participant MQ as RabbitMQ
-    participant V as voting-service
-    User->>N: Nominate game
-    N->>N: Save nomination
-    N->>MQ: game.nominated
-    N-->>User: 201 Created
-    Note over MQ,V: voting-service is down, the event waits in its queue
-    V->>MQ: Reconnects after restart
-    MQ->>V: game.nominated
-    V->>V: Save copy in available_games
-```
+![A nomination waits in RabbitMQ until voting-service is back](images/event-recovery.svg)
 
 `voting-service` checks votes against its own copy of the nominations, `available_games`. This lets it
 accept votes for those games even when `nomination-service` is down.
@@ -127,47 +86,7 @@ per game and night. PostgreSQL enforces these with constraints, even when two re
 Changing a vote is a single atomic statement (`INSERT ... ON CONFLICT`). The data has a fixed shape, so a
 document database would add little.
 
-```mermaid
-erDiagram
-    GAME_NIGHTS ||..o{ NOMINATIONS : "night_id"
-    GAME_NIGHTS ||..o{ VOTES : "night_id"
-    NOMINATIONS ||..o| AVAILABLE_GAMES : "copied via events"
-    AVAILABLE_GAMES ||..o{ VOTES : "nomination_id"
-    GAME_NIGHTS {
-        uuid id PK
-        varchar title
-        timestamptz date
-        varchar location
-        varchar host "username of creator"
-        text description
-        timestamptz created_at
-    }
-    NOMINATIONS {
-        uuid id PK
-        varchar night_id "unique with steam_app_id"
-        int steam_app_id
-        varchar game_name
-        varchar image_url
-        varchar nominated_by "Keycloak user id"
-        varchar nominated_by_name
-        timestamptz created_at
-    }
-    AVAILABLE_GAMES {
-        uuid nomination_id PK
-        varchar night_id
-        int steam_app_id
-        varchar game_name
-        timestamptz created_at
-    }
-    VOTES {
-        uuid id PK
-        varchar night_id "unique with voter_id"
-        uuid nomination_id
-        varchar voter_id "Keycloak user id"
-        timestamptz created_at
-        timestamptz updated_at
-    }
-```
+![Database: four tables in three schemas](images/database.svg)
 
 The dashed relationships are logical only, not foreign keys.
 

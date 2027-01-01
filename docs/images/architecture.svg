@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 800" width="1240" height="800" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
+<title id="title">GameNight containers</title>
+<desc id="desc">The browser reaches a Kubernetes cluster over HTTPS through a Traefik ingress, which routes to the frontend, Keycloak and four FastAPI services. Three services store data in separate schemas of one PostgreSQL instance. Services exchange events through RabbitMQ. The nomination service looks up games in the Steam Store API.</desc>
+<defs><marker id="m767C85" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0.8L10 5L0 9.2z" fill="#767C85"/></marker><marker id="mC2610C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0.8L10 5L0 9.2z" fill="#C2610C"/></marker><marker id="m3A7CC2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0.8L10 5L0 9.2z" fill="#3A7CC2"/></marker></defs>
+<rect x="185" y="18" width="1037" height="686" rx="10" fill="none" stroke="#3A7CC2" stroke-width="1.8" stroke-dasharray="8 5"/>
+<text x="203" y="42" font-size="14" fill="#3A7CC2" font-weight="700" text-anchor="start">Kubernetes cluster · Helm charts deployed by Argo CD</text>
+<rect x="20" y="300" width="120" height="84" rx="6" fill="#F0EFE9" stroke="#767C85" stroke-width="1.5"/>
+<text x="80.0" y="330.0" font-size="14.5" fill="#222222" font-weight="700" text-anchor="middle">Client</text>
+<text x="80.0" y="349.0" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">React SPA</text>
+<text x="80.0" y="366.0" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">(browser)</text>
+<rect x="20" y="614" width="120" height="56" rx="6" fill="#F0EFE9" stroke="#767C85" stroke-width="1.5"/>
+<text x="80.0" y="638.5" font-size="14" fill="#222222" font-weight="700" text-anchor="middle">Steam Store</text>
+<text x="80.0" y="657.5" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">external API</text>
+<rect x="205" y="62" width="150" height="550" rx="6" fill="#F0EFE9" stroke="#767C85" stroke-width="1.5"/>
+<text x="280" y="235" font-size="15" fill="#222222" font-weight="700" text-anchor="middle">Ingress</text>
+<text x="280" y="254" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">Traefik</text>
+<text x="280" y="282" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">TLS termination</text>
+<text x="280" y="299" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">Let's Encrypt</text>
+<text x="280" y="316" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">(cert-manager)</text>
+<text x="280" y="346" font-size="12" fill="#444444" font-weight="700" text-anchor="middle">App host</text>
+<text x="280" y="363" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">/</text>
+<text x="280" y="380" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">/api/live</text>
+<text x="280" y="397" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">/api/nights</text>
+<text x="280" y="414" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">/api/votes</text>
+<text x="280" y="431" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">/api/nominations</text>
+<text x="280" y="459" font-size="12" fill="#444444" font-weight="700" text-anchor="middle">Keycloak host</text>
+<text x="280" y="476" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">/</text>
+<path d="M140 342H205" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)" marker-start="url(#m767C85)"/>
+<text x="162.5" y="333" font-size="11" fill="#767C85" font-weight="700" text-anchor="middle">HTTPS</text>
+<rect x="560" y="62" width="220" height="62" rx="6" fill="#ECEAFB" stroke="#7C6BD6" stroke-width="1.5"/>
+<text x="670.0" y="89.5" font-size="14.5" fill="#3B2F8F" font-weight="700" text-anchor="middle">Frontend<tspan dx="5" font-size="11.5" font-weight="400">· nginx</tspan></text>
+<text x="670.0" y="108.5" font-size="12" fill="#3B2F8F" font-weight="400" text-anchor="middle">Serves the React SPA</text>
+<path d="M355 93H560" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)" marker-start="url(#m767C85)"/>
+<text x="457" y="84" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">load page →</text>
+<text x="457" y="110" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">← static files</text>
+<rect x="560" y="158" width="220" height="62" rx="6" fill="#FBECE7" stroke="#C4553B" stroke-width="1.5"/>
+<text x="670.0" y="185.5" font-size="14.5" fill="#8C2F1B" font-weight="700" text-anchor="middle">Keycloak</text>
+<text x="670.0" y="204.5" font-size="12" fill="#8C2F1B" font-weight="400" text-anchor="middle">Login (OIDC) · roles: host, member</text>
+<path d="M355 189H560" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)" marker-start="url(#m767C85)"/>
+<text x="457" y="180" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">login →</text>
+<text x="457" y="206" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">← JWT access token</text>
+<rect x="560" y="254" width="220" height="62" rx="6" fill="#ECEAFB" stroke="#7C6BD6" stroke-width="1.5"/>
+<text x="670.0" y="281.5" font-size="14.5" fill="#3B2F8F" font-weight="700" text-anchor="middle">Live update service<tspan dx="5" font-size="11.5" font-weight="400">· FastAPI</tspan></text>
+<text x="670.0" y="300.5" font-size="12" fill="#3B2F8F" font-weight="400" text-anchor="middle">Pushes events to clients</text>
+<path d="M355 285H560" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)" marker-start="url(#m767C85)"/>
+<text x="457" y="276" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">JWT + subscribe to a night →</text>
+<text x="457" y="302" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">← SSE: live events</text>
+<rect x="560" y="350" width="220" height="62" rx="6" fill="#ECEAFB" stroke="#7C6BD6" stroke-width="1.5"/>
+<text x="670.0" y="377.5" font-size="14.5" fill="#3B2F8F" font-weight="700" text-anchor="middle">Game night service<tspan dx="5" font-size="11.5" font-weight="400">· FastAPI</tspan></text>
+<text x="670.0" y="396.5" font-size="12" fill="#3B2F8F" font-weight="400" text-anchor="middle">Create and list game nights</text>
+<path d="M355 381H560" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)" marker-start="url(#m767C85)"/>
+<text x="457" y="372" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">JWT + create night →</text>
+<text x="457" y="398" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">← nights</text>
+<rect x="560" y="446" width="220" height="62" rx="6" fill="#ECEAFB" stroke="#7C6BD6" stroke-width="1.5"/>
+<text x="670.0" y="473.5" font-size="14.5" fill="#3B2F8F" font-weight="700" text-anchor="middle">Voting service<tspan dx="5" font-size="11.5" font-weight="400">· FastAPI</tspan></text>
+<text x="670.0" y="492.5" font-size="12" fill="#3B2F8F" font-weight="400" text-anchor="middle">One vote per user and night, tally</text>
+<path d="M355 477H560" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)" marker-start="url(#m767C85)"/>
+<text x="457" y="468" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">JWT + cast / withdraw vote →</text>
+<text x="457" y="494" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">← my vote, tallies</text>
+<rect x="560" y="542" width="220" height="62" rx="6" fill="#ECEAFB" stroke="#7C6BD6" stroke-width="1.5"/>
+<text x="670.0" y="569.5" font-size="14.5" fill="#3B2F8F" font-weight="700" text-anchor="middle">Nomination service<tspan dx="5" font-size="11.5" font-weight="400">· FastAPI</tspan></text>
+<text x="670.0" y="588.5" font-size="12" fill="#3B2F8F" font-weight="400" text-anchor="middle">Game search, nominations per night</text>
+<path d="M355 573H560" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)" marker-start="url(#m767C85)"/>
+<text x="457" y="564" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">JWT + search / nominate game →</text>
+<text x="457" y="590" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">← games, nominations</text>
+<path d="M835 169v40a70.0 7 0 0 0 140 0v-40" fill="#E3EEF9" stroke="#3A7CC2" stroke-width="1.5"/><ellipse cx="905.0" cy="169" rx="70.0" ry="7" fill="#E3EEF9" stroke="#3A7CC2" stroke-width="1.5"/>
+<text x="905" y="192" font-size="12.5" fill="#1E4467" font-weight="700" text-anchor="middle">PostgreSQL</text>
+<text x="905" y="207" font-size="11" fill="#1E4467" font-weight="400" text-anchor="middle">Keycloak only</text>
+<path d="M780 189H835" fill="none" stroke="#3A7CC2" stroke-width="1.6" marker-end="url(#m3A7CC2)" marker-start="url(#m3A7CC2)"/>
+<rect x="835" y="378" width="140" height="30" rx="5" fill="#E3EEF9" stroke="#3A7CC2" stroke-width="1.5"/>
+<text x="905" y="397" font-size="12.5" fill="#1E4467" font-weight="700" text-anchor="middle">nights<tspan dx="5" font-size="11.5" font-weight="400">schema</tspan></text>
+<path d="M780 393H835" fill="none" stroke="#3A7CC2" stroke-width="1.6" marker-end="url(#m3A7CC2)" marker-start="url(#m3A7CC2)"/>
+<rect x="835" y="474" width="140" height="30" rx="5" fill="#E3EEF9" stroke="#3A7CC2" stroke-width="1.5"/>
+<text x="905" y="493" font-size="12.5" fill="#1E4467" font-weight="700" text-anchor="middle">votes<tspan dx="5" font-size="11.5" font-weight="400">schema</tspan></text>
+<path d="M780 489H835" fill="none" stroke="#3A7CC2" stroke-width="1.6" marker-end="url(#m3A7CC2)" marker-start="url(#m3A7CC2)"/>
+<rect x="835" y="570" width="140" height="30" rx="5" fill="#E3EEF9" stroke="#3A7CC2" stroke-width="1.5"/>
+<text x="905" y="589" font-size="12.5" fill="#1E4467" font-weight="700" text-anchor="middle">nominations<tspan dx="5" font-size="11.5" font-weight="400">schema</tspan></text>
+<path d="M780 585H835" fill="none" stroke="#3A7CC2" stroke-width="1.6" marker-end="url(#m3A7CC2)" marker-start="url(#m3A7CC2)"/>
+<path d="M825 634v44a80.0 7 0 0 0 160 0v-44" fill="#E3EEF9" stroke="#3A7CC2" stroke-width="1.5"/><ellipse cx="905.0" cy="634" rx="80.0" ry="7" fill="#E3EEF9" stroke="#3A7CC2" stroke-width="1.5"/>
+<text x="905" y="658" font-size="13" fill="#1E4467" font-weight="700" text-anchor="middle">PostgreSQL</text>
+<text x="905" y="674" font-size="11" fill="#1E4467" font-weight="400" text-anchor="middle">1 instance · 3 schemas</text>
+<rect x="1055" y="240" width="150" height="364" rx="8" fill="#FDEFDF" stroke="#E07B2A" stroke-width="1.5"/>
+<text x="1130" y="400" font-size="15" fill="#8A4210" font-weight="700" text-anchor="middle">RabbitMQ</text>
+<text x="1130" y="420" font-size="12" fill="#8A4210" font-weight="400" text-anchor="middle">topic exchange</text>
+<text x="1130" y="437" font-size="12" fill="#8A4210" font-weight="400" text-anchor="middle">“gamenight.events”</text>
+<path d="M780 285H1055" fill="none" stroke="#C2610C" stroke-width="2" stroke-dasharray="7 4" marker-start="url(#mC2610C)"/>
+<text x="917" y="278" font-size="11.5" fill="#C2610C" font-weight="400" text-anchor="middle">← all events</text>
+<path d="M780 364H1055" fill="none" stroke="#C2610C" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#mC2610C)"/>
+<text x="917" y="357" font-size="11.5" fill="#C2610C" font-weight="400" text-anchor="middle">game.night.created →</text>
+<path d="M780 460H1055" fill="none" stroke="#C2610C" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#mC2610C)" marker-start="url(#mC2610C)"/>
+<text x="917" y="453" font-size="11.5" fill="#C2610C" font-weight="400" text-anchor="middle">← game.nominated, nomination.withdrawn</text>
+<text x="917" y="439" font-size="11.5" fill="#C2610C" font-weight="400" text-anchor="middle">vote.cast, vote.withdrawn →</text>
+<path d="M780 556H1055" fill="none" stroke="#C2610C" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#mC2610C)"/>
+<text x="917" y="549" font-size="11.5" fill="#C2610C" font-weight="400" text-anchor="middle">game.nominated, nomination.withdrawn →</text>
+<path d="M600 508V542" fill="none" stroke="#767C85" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#m767C85)"/>
+<text x="609" y="529" font-size="11.5" fill="#767C85" font-weight="400" text-anchor="start">fallback: check nomination</text>
+<path d="M600 604V642H140" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)"/>
+<text x="457" y="634" font-size="12" fill="#767C85" font-weight="400" text-anchor="middle">game search and details (HTTPS)</text>
+<path d="M24 730H64" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)" marker-start="url(#m767C85)"/>
+<text x="72" y="734" font-size="12" fill="#767C85" font-weight="400" text-anchor="start">HTTP request / response</text>
+<path d="M24 760H64" fill="none" stroke="#767C85" stroke-width="1.6" stroke-dasharray="3 3" marker-end="url(#m767C85)"/>
+<text x="72" y="764" font-size="12" fill="#767C85" font-weight="400" text-anchor="start">HTTP, only if event is missing</text>
+<path d="M262 730H302" fill="none" stroke="#C2610C" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#mC2610C)"/>
+<text x="310" y="734" font-size="12" fill="#767C85" font-weight="400" text-anchor="start">Async event (AMQP)</text>
+<path d="M262 760H302" fill="none" stroke="#3A7CC2" stroke-width="1.6" marker-end="url(#m3A7CC2)" marker-start="url(#m3A7CC2)"/>
+<text x="310" y="764" font-size="12" fill="#767C85" font-weight="400" text-anchor="start">SQL</text>
+<rect x="448" y="721" width="26" height="18" rx="4" fill="#ECEAFB" stroke="#7C6BD6" stroke-width="1.5"/>
+<text x="482" y="734" font-size="12" fill="#767C85" font-weight="400" text-anchor="start">App Deployment</text>
+<rect x="448" y="751" width="26" height="18" rx="4" fill="#E3EEF9" stroke="#3A7CC2" stroke-width="1.5"/>
+<text x="482" y="764" font-size="12" fill="#767C85" font-weight="400" text-anchor="start">Database schema</text>
+<path d="M606 723v14a13.0 4 0 0 0 26 0v-14" fill="#E3EEF9" stroke="#3A7CC2" stroke-width="1.5"/><ellipse cx="619.0" cy="723" rx="13.0" ry="4" fill="#E3EEF9" stroke="#3A7CC2" stroke-width="1.5"/>
+<text x="640" y="734" font-size="12" fill="#767C85" font-weight="400" text-anchor="start">PostgreSQL StatefulSet</text>
+<text x="800" y="727" font-size="12" fill="#767C85" font-weight="400" text-anchor="start" font-style="italic">Namespaces: gamenight-dev (frontend and services), keycloak, db, rabbitmq.</text>
+<text x="800" y="745" font-size="12" fill="#767C85" font-weight="400" text-anchor="start" font-style="italic">Every service verifies the JWT with Keycloak's public keys. Live update,</text>
+<text x="800" y="763" font-size="12" fill="#767C85" font-weight="400" text-anchor="start" font-style="italic">voting and nomination also require the host or member role.</text>
+</svg>

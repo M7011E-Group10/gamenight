@@ -15,5 +15,7 @@ oldest events instead of using more memory.
 
 ## Results
 
+TODO: THIS IS WHERE WE PUT THE RESULTS OF LOAD TESTING!
+
 To be added after testing: scenario, number of users, throughput, p95 latency, error rate, and the
 bottleneck found.

@@ -6,6 +6,8 @@ Users log in through Keycloak with OAuth 2.0 Authorization Code flow and PKCE. G
 password. Each backend service verifies the access token itself: RS256 signature against Keycloak's
 public keys, expiry, and issuer.
 
+![Login with PKCE, and how a service checks the token](images/login.svg)
+
 ## Authorization
 
 | Action | Required |

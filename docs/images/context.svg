@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, 'Liberation Sans', sans-serif">
+<title id="title">GameNight system context</title>
+<desc id="desc">Members and hosts use GameNight over HTTPS and log in through Keycloak. GameNight fetches signing keys from Keycloak and looks up games in the Steam Store API.</desc>
+<defs><marker id="m767C85" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0.8L10 5L0 9.2z" fill="#767C85"/></marker><marker id="mC2610C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0.8L10 5L0 9.2z" fill="#C2610C"/></marker><marker id="m3A7CC2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0.8L10 5L0 9.2z" fill="#3A7CC2"/></marker></defs>
+<rect x="20" y="30" width="190" height="84" rx="6" fill="#F0EFE9" stroke="#767C85" stroke-width="1.5"/>
+<text x="115.0" y="68.5" font-size="14.5" fill="#222222" font-weight="700" text-anchor="middle">Member / Host</text>
+<text x="115.0" y="87.5" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">Person</text>
+<rect x="385" y="30" width="200" height="84" rx="6" fill="#ECEAFB" stroke="#7C6BD6" stroke-width="1.5"/>
+<text x="485.0" y="60.0" font-size="14.5" fill="#3B2F8F" font-weight="700" text-anchor="middle">GameNight</text>
+<text x="485.0" y="79.0" font-size="12" fill="#3B2F8F" font-weight="400" text-anchor="middle">Plan nights, nominate</text>
+<text x="485.0" y="96.0" font-size="12" fill="#3B2F8F" font-weight="400" text-anchor="middle">games, vote</text>
+<rect x="750" y="30" width="190" height="84" rx="6" fill="#F0EFE9" stroke="#767C85" stroke-width="1.5"/>
+<text x="845.0" y="60.0" font-size="14.5" fill="#222222" font-weight="700" text-anchor="middle">Steam Store API</text>
+<text x="845.0" y="79.0" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">External system</text>
+<text x="845.0" y="96.0" font-size="12" fill="#444444" font-weight="400" text-anchor="middle">Game catalogue</text>
+<rect x="385" y="228" width="200" height="84" rx="6" fill="#FBECE7" stroke="#C4553B" stroke-width="1.5"/>
+<text x="485.0" y="258.0" font-size="14.5" fill="#8C2F1B" font-weight="700" text-anchor="middle">Keycloak</text>
+<text x="485.0" y="277.0" font-size="12" fill="#8C2F1B" font-weight="400" text-anchor="middle">Supporting system</text>
+<text x="485.0" y="294.0" font-size="12" fill="#8C2F1B" font-weight="400" text-anchor="middle">Accounts, login, roles</text>
+<path d="M210 72H385" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)"/>
+<text x="297" y="62" font-size="12.5" fill="#767C85" font-weight="400" text-anchor="middle">uses (HTTPS)</text>
+<path d="M585 72H750" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)"/>
+<text x="667" y="45" font-size="12.5" fill="#767C85" font-weight="400" text-anchor="middle">searches and looks</text>
+<text x="667" y="61" font-size="12.5" fill="#767C85" font-weight="400" text-anchor="middle">up games (HTTPS)</text>
+<path d="M115 114V270H385" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)"/>
+<text x="250" y="260" font-size="12.5" fill="#767C85" font-weight="400" text-anchor="middle">logs in (HTTPS)</text>
+<path d="M485 114V228" fill="none" stroke="#767C85" stroke-width="1.6" marker-end="url(#m767C85)"/>
+<text x="497" y="175" font-size="12.5" fill="#767C85" font-weight="400" text-anchor="start">fetches signing keys</text>
+</svg>
