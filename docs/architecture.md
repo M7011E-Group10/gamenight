@@ -3,11 +3,11 @@
 GameNight lets a group plan a game night, nominate Steam games for it, and vote on what to play.
 The web page updates while others nominate and vote.
 
-## System context (C4 level 1)
+## System context
 
 ![System context: users, GameNight, Keycloak and the Steam Store API](images/context.svg)
 
-## Containers (C4 level 2)
+## Containers
 
 ![Containers: client, Traefik ingress, services, databases and RabbitMQ](images/architecture.svg)
 
@@ -88,7 +88,7 @@ document database would add little.
 
 ![Database: four tables in three schemas](images/database.svg)
 
-The dashed relationships are logical only, not foreign keys.
+Note that the above relationships are logical only, not foreign keys.
 
 - **One schema per service, one database.** Each service owns its tables and migrations (Alembic, run
   at startup), without the cost of running a separate database server for each.

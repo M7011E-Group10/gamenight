@@ -2,7 +2,7 @@
 
 ## Authentication
 
-Users log in through Keycloak with OAuth 2.0 Authorization Code flow and PKCE. GameNight never sees the
+Users log in through Keycloak with OAuth 2.0 Authorization Code flow and PKCE. Gamenight never sees the
 password. Each backend service verifies the access token itself: RS256 signature against Keycloak's
 public keys, expiry, and issuer.
 
@@ -17,7 +17,7 @@ public keys, expiry, and issuer.
 | Withdraw a nomination | Its owner, or role `host` |
 | Read or change an individual vote | Only the voter |
 
-Creating game nights is deliberately open to every logged-in user, so that anyone can suggest a date.
+Creating game nights is deliberately open to every logged-in user, so that anyone can suggest a date. IT JUST SEEMS LIKE A JUSTIFICATION, DO YOU WANT TO KEEP IT LIKE THIS?
 
 The user's identity always comes from the token, never from the request body, so users cannot vote or
 nominate as someone else.
@@ -54,7 +54,7 @@ How the privacy principles are applied:
   rows. The frontend has no buttons for this yet.
 - **Consent:** the data is only used to provide the service the user logs in to use, with no tracking or
   marketing, so we do not ask for separate consent. Accounts are created by an administrator, since
-  self-registration is off. There is no privacy notice telling users what is stored yet.
+  self-registration is off. There is no privacy notice telling users what is stored yet. IM PRETTY SURE WE NEED TO ACTUALLY ADD THIS TO THE FRONTEND OR SOMETHING. THIS IS ESPECIALLY TRUE IF WE ADD A WAY TO REGISTER FOR THE WEBSITE. 
 
 ## Ethical considerations
 
@@ -62,7 +62,7 @@ How the privacy principles are applied:
   In a small group, watching the totals change live can also reveal who voted for what. Showing results
   only after voting closes would prevent this, at the cost of the live experience.
 - **Social pressure.** Visible running totals can push people towards the leading game, and nominations
-  show who made them. We accept this because the group knows each other and the stakes are low.
+  show who made them. We accept this because the group knows each other and the stakes are low for this specific use case.
 - **Location and habits.** A game night reveals where and when people meet, and every logged-in user can
   see all nights. The application therefore suits one trusted group, not several unrelated ones.
 - **Reliance on Steam.** Only games on Steam can be nominated, which excludes console and board games and
@@ -71,7 +71,7 @@ How the privacy principles are applied:
 ## Known limitations
 
 - Game nights cannot be removed yet. The intended rule is that users can remove their own nights but not
-  others', and `game-night-service` has no delete endpoint.
+  others', and `game-night-service` has no delete endpoint. WE MIGHT WANT TO ADD THIS OR PRETEND THAT WE INTENDED FOR THIS TO BE THE CASE.
 - There is no function to export or delete all data about a user, and no retention period. Deleting a
   Keycloak account leaves the user's rows in the service databases.
 - Tokens are kept in `localStorage`, where an XSS flaw could read them, and no Content-Security-Policy

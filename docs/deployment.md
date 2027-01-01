@@ -6,7 +6,7 @@ setup and the secrets that must be created by hand.
 
 | Address | What |
 | --- | --- |
-| <https://gamenight-dev.group-10-m7011e-ltu.se> | GameNight |
+| <https://gamenight-dev.group-10-m7011e-ltu.se> | Gamenight |
 | <https://keycloak.group-10-m7011e-ltu.se> | Keycloak |
 
 ## From commit to cluster

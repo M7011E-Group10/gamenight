@@ -3,7 +3,7 @@
 [![Coverage](https://codecov.io/gh/M7011E-Group10/gamenight/branch/main/graph/badge.svg)](https://codecov.io/gh/M7011E-Group10/gamenight)
 [![CI and deploy pipeline](https://github.com/M7011E-Group10/gamenight/actions/workflows/build-and-push.yml/badge.svg?branch=main)](https://github.com/M7011E-Group10/gamenight/actions/workflows/build-and-push.yml)
 
-GameNight helps a group plan a game night: suggest a date, nominate games from Steam, and vote on what to
+Gamenight helps a group plan a game night: suggest a date, nominate games from Steam, and vote on what to
 play, with nominations and votes updating live. It is built as four Python (FastAPI) microservices with a
 React frontend. Said microservices are supposed to run along with PostgreSQL, RabbitMQ and Keycloak, on a Kubernetes cluster.
 
